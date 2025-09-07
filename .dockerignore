@@ -1,0 +1,8 @@
+# Ignorar pastas de build e cache
+build/
+.dart_tool/
+.packages
+.gradle/
+.idea/
+.git/
+pubspec.lock

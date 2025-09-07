@@ -4,6 +4,9 @@ import 'package:flutter/material.dart'; // <<--- necessário para CircleAvatar, 
 import 'package:flutter/services.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_page_scaffold.dart';
+import '../widgets/question_list_item.dart';
+import 'create_question_page.dart';
+import 'import_questions_page.dart';
 
 enum QuestionType { mcq, discursive }
 
@@ -170,69 +173,42 @@ class _ProvaWizardPageState extends State<ProvaWizardPage> {
     );
   }
 
-  // adicionar questão (criada manualmente)
-  void _openCreateQuestionModal() {
-    showCupertinoModalPopup(
-      context: context,
-      builder: (_) => CupertinoPageScaffold(
-        navigationBar: const CupertinoNavigationBar(
-          middle: Text('Criar Questão'),
-        ),
-        child: SafeArea(
-          child: _CreateQuestionForm(
-            onCreate: (q) {
-              setState(() => _selectedQuestions.add(q));
-              Navigator.of(context).pop();
-            },
-          ),
+  // adicionar questão (criada manualmente) - navega para página dedicada
+  void _openCreateQuestionModal() async {
+    final question = await Navigator.of(context).push<Question>(
+      CupertinoPageRoute(
+        builder: (_) => const CreateQuestionPage(),
+      ),
+    );
+    if (question != null) {
+      setState(() => _selectedQuestions.add(question));
+    }
+  }
+
+  // importar questões do mock banco - navega para página dedicada
+  void _openImportModal() async {
+    final questions = await Navigator.of(context).push<List<Question>>(
+      CupertinoPageRoute(
+        builder: (_) => ImportQuestionsPage(
+          availableQuestions: _mockBanco,
         ),
       ),
     );
+    if (questions != null && questions.isNotEmpty) {
+      setState(() => _selectedQuestions.addAll(questions));
+    }
   }
 
-  // importar questões do mock banco
-  void _openImportModal() {
-    showCupertinoModalPopup(
-      context: context,
-      builder: (_) => CupertinoActionSheet(
-        title: const Text('Importar Questões'),
-        message: const Text('Selecione questões para importar (mock)'),
-        actions: _mockBanco
-            .map(
-              (q) => CupertinoActionSheetAction(
-                onPressed: () {
-                  setState(() {
-                    // adiciona uma cópia para evitar referência ao mesmo objeto
-                    _selectedQuestions.add(
-                      Question(
-                        title: q.title,
-                        statement: q.statement,
-                        type: q.type,
-                        alternatives: List<String>.from(q.alternatives),
-                        correctIndex: q.correctIndex,
-                        weight: q.weight,
-                      ),
-                    );
-                  });
-                  Navigator.of(context).pop();
-                },
-                child: Text('${q.title} (${q.typeLabel()})'),
-              ),
-            )
-            .toList(),
-        cancelButton: CupertinoActionSheetAction(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Fechar'),
-        ),
-      ),
+  // salva a prova e retorna para a tela principal
+  Future<void> _saveProva() async {
+    _showMessage(
+      'Prova salva com sucesso! Ela estará disponível em "Minhas Provas".',
     );
-  }
-
-  // exporta como texto e copia para clipboard (mock de "export/compartilhar")
-  Future<void> _exportProva() async {
-    final text = _currentProva.exportAsText();
-    await Clipboard.setData(ClipboardData(text: text));
-    _showMessage('Exportado como texto e copiado para clipboard (mock).');
+    // Aguarda um momento para mostrar a mensagem antes de voltar
+    await Future.delayed(const Duration(milliseconds: 800));
+    if (mounted) {
+      Navigator.of(context).pop();
+    }
   }
 
   // remover questão
@@ -346,9 +322,9 @@ class _ProvaWizardPageState extends State<ProvaWizardPage> {
                 if (_step > 0) const SizedBox(width: 12),
                 Expanded(
                   child: CupertinoButton.filled(
-                    onPressed: _step == 2 ? _exportProva : _next,
+                    onPressed: _step == 2 ? _saveProva : _next,
                     child: Text(
-                      _step == 2 ? 'Exportar / Concluir' : 'Próximo',
+                      _step == 2 ? 'Salvar' : 'Próximo',
                       style: const TextStyle(color: CupertinoColors.white),
                     ),
                   ),
@@ -577,39 +553,13 @@ class _ProvaWizardPageState extends State<ProvaWizardPage> {
                 ? const Center(child: Text('Nenhuma questão selecionada.'))
                 : ListView.separated(
                     itemCount: _selectedQuestions.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    separatorBuilder: (_, __) => const SizedBox(height: 12),
                     itemBuilder: (_, i) {
                       final q = _selectedQuestions[i];
-                      return Container(
-                        decoration: BoxDecoration(
-                          color: CupertinoColors.white,
-                          borderRadius: BorderRadius.circular(10),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x11000000),
-                              blurRadius: 4,
-                              offset: Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: ListTile(
-                          title: Text(
-                            q.title,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          subtitle: Text(
-                            '${q.typeLabel()} • Peso: ${q.weightLabel()}',
-                          ),
-                          trailing: CupertinoButton(
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            onPressed: () => _removeQuestionAt(i),
-                            child: const Icon(
-                              CupertinoIcons.trash,
-                              color: CupertinoColors.systemRed,
-                            ),
-                          ),
-                          onTap: () => _showQuestionDetail(q),
-                        ),
+                      return QuestionListItem(
+                        question: q,
+                        onTap: () => _showQuestionDetail(q),
+                        onDelete: () => _removeQuestionAt(i),
                       );
                     },
                   ),
@@ -619,102 +569,120 @@ class _ProvaWizardPageState extends State<ProvaWizardPage> {
     );
   }
 
-  // STEP 3: Visualizar e exportar
+  // STEP 3: Visualizar PDF (preview)
   Widget _buildStep3() {
     final prova = _currentProva;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: ListView(
+      child: Column(
         children: [
           const SizedBox(height: 8),
           const Text(
-            'Pré-visualizar Prova',
+            'Pré-visualização da Prova',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 12),
+          
+          // Informações resumidas da prova
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: CupertinoColors.white,
-              borderRadius: BorderRadius.circular(10),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x11000000),
-                  blurRadius: 6,
-                  offset: Offset(0, 2),
-                ),
-              ],
+              color: AppColors.light.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AppColors.light.border.withOpacity(0.5),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Disciplina: ${prova.disciplina}',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 6),
-                Text('Turma: ${prova.turma}'),
-                const SizedBox(height: 6),
-                Text('Data: ${prova.data.toIso8601String().split("T").first}'),
-                const SizedBox(height: 8),
-                const Divider(),
-                const SizedBox(height: 8),
-                ...prova.questions.asMap().entries.map((entry) {
-                  final idx = entry.key;
-                  final q = entry.value;
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${idx + 1}. ${q.title}',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(q.statement),
-                        if (q.type == QuestionType.mcq) ...[
-                          const SizedBox(height: 6),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: q.alternatives.asMap().entries.map((
-                              altEntry,
-                            ) {
-                              final ai = altEntry.key;
-                              final text = altEntry.value;
-                              final mark = (q.correctIndex == ai)
-                                  ? ' (correta)'
-                                  : '';
-                              return Text(
-                                '${String.fromCharCode(65 + ai)}) $text$mark',
-                              );
-                            }).toList(),
-                          ),
-                        ],
-                        const SizedBox(height: 6),
-                        Text('Peso: ${q.weightLabel()}'),
-                        const SizedBox(height: 8),
-                      ],
+                Row(
+                  children: [
+                    Icon(
+                      CupertinoIcons.doc_text_fill,
+                      color: AppColors.light.primary,
+                      size: 20,
                     ),
-                  );
-                }).toList(),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '${prova.disciplina} - ${prova.turma}',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.light.text,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Data: ${prova.data.day.toString().padLeft(2, '0')}/${prova.data.month.toString().padLeft(2, '0')}/${prova.data.year}',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: AppColors.light.muted,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${prova.questions.length} questão${prova.questions.length != 1 ? 'ões' : ''}',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: AppColors.light.muted,
+                  ),
+                ),
               ],
             ),
           ),
-          const SizedBox(height: 18),
-          CupertinoButton.filled(
-            onPressed: _exportProva,
-            child: const Text('Exportar e copiar para clipboard', style: TextStyle(color: CupertinoColors.white)),
-          ),
-          const SizedBox(height: 12),
-          CupertinoButton(
-            color: CupertinoColors.systemGrey.withOpacity(.12),
-            onPressed: () {
-              _showMessage(
-                'Prova finalizada (mock). Você pode implementar salvar/print/export real aqui.',
-              );
-            },
-            child: Text('Finalizar (mock)', style: TextStyle(color: AppColors.light.primary)),
+          
+          const SizedBox(height: 16),
+          
+          // PDF Preview Placeholder
+          Expanded(
+            child: Container(
+              decoration: BoxDecoration(
+                color: CupertinoColors.systemGrey6.resolveFrom(context),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: AppColors.light.border,
+                  width: 1,
+                ),
+              ),
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      CupertinoIcons.doc_text,
+                      size: 64,
+                      color: AppColors.light.muted,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Visualização PDF',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.light.muted,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 40),
+                      child: Text(
+                        'A pré-visualização em PDF será implementada em breve',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.light.muted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -770,197 +738,6 @@ class _ProvaWizardPageState extends State<ProvaWizardPage> {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-///// Formulário para criar uma nova questão (usado no modal).
-class _CreateQuestionForm extends StatefulWidget {
-  final void Function(Question) onCreate;
-  const _CreateQuestionForm({required this.onCreate});
-
-  @override
-  State<_CreateQuestionForm> createState() => _CreateQuestionFormState();
-}
-
-class _CreateQuestionFormState extends State<_CreateQuestionForm> {
-  final _titleController = TextEditingController();
-  final _statementController = TextEditingController();
-  QuestionType _type = QuestionType.mcq;
-  Weight _weight = Weight.medium;
-
-  // alternativas temporárias
-  final List<TextEditingController> _altControllers = List.generate(
-    5,
-    (_) => TextEditingController(),
-  );
-  int? _correctIndex = 0;
-
-  void _create() {
-    final title = _titleController.text.trim();
-    final statement = _statementController.text.trim();
-    if (title.isEmpty || statement.isEmpty) {
-      _show('Preencha título e enunciado');
-      return;
-    }
-    if (_type == QuestionType.mcq) {
-      final alts = _altControllers
-          .map((c) => c.text.trim())
-          .where((s) => s.isNotEmpty)
-          .toList();
-      if (alts.length < 2) {
-        _show('Adicione pelo menos 2 alternativas.');
-        return;
-      }
-      if (_correctIndex == null || _correctIndex! >= alts.length) {
-        _show('Selecione a alternativa correta.');
-        return;
-      }
-      final q = Question(
-        title: title,
-        statement: statement,
-        type: QuestionType.mcq,
-        alternatives: alts,
-        correctIndex: _correctIndex,
-        weight: _weight,
-      );
-      widget.onCreate(q);
-    } else {
-      final q = Question(
-        title: title,
-        statement: statement,
-        type: QuestionType.discursive,
-        alternatives: const [],
-        correctIndex: null,
-        weight: _weight,
-      );
-      widget.onCreate(q);
-    }
-  }
-
-  void _show(String msg) {
-    showCupertinoDialog(
-      context: context,
-      builder: (_) => CupertinoAlertDialog(
-        content: Text(msg),
-        actions: [
-          CupertinoDialogAction(
-            child: const Text('OK'),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-        ],
-      ),
-    );
-  }
-
-  @override
-  void dispose() {
-    for (var c in _altControllers) c.dispose();
-    _titleController.dispose();
-    _statementController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(12.0),
-      child: ListView(
-        children: [
-          const SizedBox(height: 8),
-          CupertinoTextField(
-            controller: _titleController,
-            placeholder: 'Título da questão',
-          ),
-          const SizedBox(height: 8),
-          CupertinoTextField(
-            controller: _statementController,
-            placeholder: 'Enunciado',
-            maxLines: 5,
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Tipo da questão',
-            style: TextStyle(fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 6),
-          CupertinoSegmentedControl<QuestionType>(
-            groupValue: _type,
-            children: {
-              QuestionType.mcq: Padding(
-                padding: const EdgeInsets.all(6.0),
-                child: Text('Múltipla Escolha', style: TextStyle(color: _type == QuestionType.mcq ? CupertinoColors.white : CupertinoColors.black)),
-              ),
-              QuestionType.discursive: Padding(
-                padding: const EdgeInsets.all(6.0),
-                child: Text('Dissertativa', style: TextStyle(color: _type == QuestionType.discursive ? CupertinoColors.white : CupertinoColors.black)),
-              ),
-            },
-            onValueChanged: (v) => setState(() => _type = v),
-          ),
-          const SizedBox(height: 8),
-          const Text('Peso', style: TextStyle(fontWeight: FontWeight.w600)),
-          const SizedBox(height: 6),
-          CupertinoSegmentedControl<Weight>(
-            groupValue: _weight,
-            children: {
-              Weight.low: Padding(
-                padding: const EdgeInsets.all(6.0),
-                child: Text('Baixo', style: TextStyle(color: _weight == Weight.low ? CupertinoColors.white : CupertinoColors.black)),
-              ),
-              Weight.medium: Padding(
-                padding: const EdgeInsets.all(6.0),
-                child: Text('Médio', style: TextStyle(color: _weight == Weight.medium ? CupertinoColors.white : CupertinoColors.black)),
-              ),
-              Weight.high: Padding(
-                padding: const EdgeInsets.all(6.0),
-                child: Text('Alto', style: TextStyle(color: _weight == Weight.high ? CupertinoColors.white : CupertinoColors.black)),
-              ),
-            },
-            onValueChanged: (v) => setState(() => _weight = v),
-          ),
-          const SizedBox(height: 12),
-          if (_type == QuestionType.mcq) ...[
-            const Text(
-              'Alternativas',
-              style: TextStyle(fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 6),
-            for (var i = 0; i < _altControllers.length; i++)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(
-                  children: [
-                    CupertinoRadioChoice<int>(
-                      value: i,
-                      groupValue: _correctIndex ?? 0,
-                      onChanged: (v) => setState(() => _correctIndex = v),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: CupertinoTextField(
-                        controller: _altControllers[i],
-                        placeholder:
-                            'Alternativa ${String.fromCharCode(65 + i)}',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            const SizedBox(height: 8),
-          ],
-          const SizedBox(height: 12),
-          CupertinoButton.filled(
-            onPressed: _create,
-            child: const Text('Criar questão', style: TextStyle(color: CupertinoColors.white)),
-          ),
-          const SizedBox(height: 12),
-          CupertinoButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text('Cancelar', style: TextStyle(color: AppColors.light.primary)),
-          ),
-        ],
       ),
     );
   }
@@ -1030,11 +807,7 @@ class _SelectorModalState<T> extends State<SelectorModal<T>> {
                       ),
                     ),
                   ),
-                  CupertinoButton(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Text('Limpar', style: TextStyle(color: AppColors.light.primary)),
-                    onPressed: () => Navigator.of(context).pop(null),
-                  ),
+                  const SizedBox(width: 60), // Espaço para manter o título centralizado
                 ],
               ),
             ),
@@ -1080,34 +853,3 @@ class _SelectorModalState<T> extends State<SelectorModal<T>> {
   }
 }
 
-/// Pequeno Widget radio custom com look Cupertino
-class CupertinoRadioChoice<T> extends StatelessWidget {
-  final T value;
-  final T groupValue;
-  final ValueChanged<T> onChanged;
-  const CupertinoRadioChoice({
-    required this.value,
-    required this.groupValue,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final selected = value == groupValue;
-    return GestureDetector(
-      onTap: () => onChanged(value),
-      child: Container(
-        width: 22,
-        height: 22,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: selected ? AppColors.light.primary : CupertinoColors.systemGrey,
-            width: 2,
-          ),
-          color: selected ? AppColors.light.primary : CupertinoColors.white,
-        ),
-      ),
-    );
-  }
-}

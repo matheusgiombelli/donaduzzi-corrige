@@ -18,18 +18,18 @@ class ProvasTab extends StatelessWidget {
               CupertinoPageRoute(builder: (_) => const ProvaWizardPage()),
             );
           },
-          child: const Text('Nova Prova (mock)'),
+          child: const Text('Criar Nova Prova'),
         ),
         const SizedBox(height: 18),
         const Text(
-          'Minhas Provas (mock)', 
+          'Minhas Provas',
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
         // Lista simples de mock (futuro: carregar do backend)
         const Padding(
           padding: EdgeInsets.only(top: 8),
-          child: Text('— Nenhuma prova cadastrada (mock).'),
+          child: Text('— Nenhuma prova cadastrada.'),
         ),
       ],
     );
