@@ -13,6 +13,7 @@ class DonaduzziCorrigeApp extends StatelessWidget {
       theme: const CupertinoThemeData(
         brightness: Brightness.light,
         primaryColor: AppColors.primary,
+        primaryContrastingColor: AppColors.primary,
         scaffoldBackgroundColor: AppColors.bg,
         barBackgroundColor: CupertinoColors.white,
         textTheme: CupertinoTextThemeData(

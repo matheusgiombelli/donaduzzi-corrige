@@ -1,5 +1,5 @@
 name: donaduzzi_corrige
-description: "Aplicativo mobile para correção de provas para a instituição Donaduzzi."
+description: "Aplicativo mobile para correção de provas para a Instituição Donaduzzi."
 publish_to: 'none'
 
 version: 1.0.0+1
@@ -32,3 +32,4 @@ flutter:
   # Ativa a pasta de PDFs (coloque seus arquivos aqui, ex.: assets/pdfs/prova_a.pdf)
   assets:
     - assets/pdfs/
+    - assets/images/

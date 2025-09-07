@@ -16,6 +16,7 @@ class _LightColors {
   final Color primary = const Color(0xFFA90F2E);
   final Color primaryVariant = const Color(0xFF7C0B22);
   final Color secondary = const Color(0xFFF6CDD4);
+  final Color callToAction = const Color(0xFFC62828); // Um vermelho vibrante para botões de ação
 
   // Fundo e superfícies
   final Color background = const Color(0xFFF7F7F9);
@@ -38,6 +39,7 @@ class _DarkColors {
   final Color primary = const Color(0xFFB73748);
   final Color primaryVariant = const Color(0xFF7C0B22);
   final Color secondary = const Color(0xFFDAA8B2);
+  final Color callToAction = const Color(0xFFE57373); // Um vermelho mais claro para botões de ação no tema escuro
 
   // Fundo e superfícies
   final Color background = const Color(0xFF121212);
