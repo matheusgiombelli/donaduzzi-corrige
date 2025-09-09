@@ -414,58 +414,60 @@ class _ProvaWizardPageState extends State<ProvaWizardPage> {
             padding: const EdgeInsets.symmetric(vertical: 14),
             color: CupertinoColors.systemGrey5,
             onPressed: () {
-              DateTime temp =
-                  _selectedDate; // valor temporário até o usuário confirmar
               showCupertinoModalPopup(
                 context: context,
-                builder: (_) => Container(
-                  height: 320,
-                  color: CupertinoColors.systemBackground.resolveFrom(context),
-                  child: SafeArea(
-                    top: false,
-                    child: Column(
-                      children: [
-                        // barra com cancelar / ok
-                        SizedBox(
-                          height: 44,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              CupertinoButton(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
+                builder: (BuildContext modalContext) {
+                  // Usando lista para garantir mutabilidade no closure
+                  final tempDate = [_selectedDate];
+                  return Container(
+                    height: 320,
+                    color: CupertinoColors.systemBackground.resolveFrom(modalContext),
+                    child: SafeArea(
+                      top: false,
+                      child: Column(
+                        children: [
+                          // barra com cancelar / ok
+                          SizedBox(
+                            height: 44,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                CupertinoButton(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                  ),
+                                  child: const Text('Cancelar'),
+                                  onPressed: () => Navigator.of(modalContext).pop(),
                                 ),
-                                child: const Text('Cancelar'),
-                                onPressed: () => Navigator.of(context).pop(),
-                              ),
-                              CupertinoButton(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
+                                CupertinoButton(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                  ),
+                                  child: const Text('OK'),
+                                  onPressed: () {
+                                    setState(() => _selectedDate = tempDate[0]);
+                                    Navigator.of(modalContext).pop();
+                                  },
                                 ),
-                                child: const Text('OK'),
-                                onPressed: () {
-                                  setState(
-                                    () => _selectedDate = temp,
-                                  ); // aplica a escolha
-                                  Navigator.of(context).pop();
-                                },
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        const Divider(height: 1),
-                        // date picker (altera temp enquanto rola)
-                        Expanded(
-                          child: CupertinoDatePicker(
-                            mode: CupertinoDatePickerMode.date,
-                            initialDateTime: _selectedDate,
-                            onDateTimeChanged: (dt) => temp = dt,
+                          const Divider(height: 1),
+                          // date picker (altera temp enquanto rola)
+                          Expanded(
+                            child: CupertinoDatePicker(
+                              mode: CupertinoDatePickerMode.date,
+                              initialDateTime: _selectedDate,
+                              onDateTimeChanged: (dt) {
+                                tempDate[0] = dt;
+                              },
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                },
               );
             },
             // exibe a data em dd-mm-aaaa com destaque (melhor leitura)
@@ -474,7 +476,6 @@ class _ProvaWizardPageState extends State<ProvaWizardPage> {
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
             ),
           ),
-
           // --- FIM: botão atualizado do date picker ---
         ],
       ),
