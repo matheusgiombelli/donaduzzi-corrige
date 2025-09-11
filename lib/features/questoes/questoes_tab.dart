@@ -1,14 +1,14 @@
-// lib/pages/questoes_tab.dart
+// lib/features/questoes/questoes_tab.dart
 import 'package:flutter/cupertino.dart';
 import '../../core/app_colors.dart';
-import 'package:donaduzzi_corrige/features/questoes/visualizar_questoes_materia_page.dart';
+import 'visualizar_questoes_materia_page.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 class QuestoesTabPage extends StatelessWidget {
   const QuestoesTabPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // dados demo (substitua pelos reais quando tiver)
     final List<Map<String, dynamic>> materias = [
       {'nome': 'Matéria A', 'count': 2},
       {'nome': 'Matéria B', 'count': 1},
@@ -16,19 +16,11 @@ class QuestoesTabPage extends StatelessWidget {
       {'nome': 'Matéria D', 'count': 3},
     ];
 
-    // converte para o formato do gráfico: Map<materia, quantidade>
     final Map<String, int> data = {
       for (var m in materias) m['nome'] as String: (m['count'] as int)
     };
 
     return CupertinoPageScaffold(
-      backgroundColor: CupertinoColors.systemGroupedBackground,
-      navigationBar: const CupertinoNavigationBar(
-        middle: Text(
-          'Banco de Questões',
-          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18),
-        ),
-      ),
       child: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
@@ -41,32 +33,31 @@ class QuestoesTabPage extends StatelessWidget {
               ),
               const SizedBox(height: 12),
 
-              // lista de cards (cada card navega para a página da matéria)
               ...materias.map((m) {
                 return Container(
                   margin: const EdgeInsets.only(bottom: 12),
                   decoration: BoxDecoration(
                     color: CupertinoColors.white,
                     borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
+                    boxShadow: const [
                       BoxShadow(
-                        color: const Color.fromRGBO(0, 0, 0, 0.04),
+                        color: Color.fromRGBO(0, 0, 0, 0.04),
                         blurRadius: 6,
-                        offset: const Offset(0, 3),
+                        offset: Offset(0, 3),
                       ),
                     ],
-                    border: Border.all(color: const Color.fromRGBO(0, 0, 0, 0.06)),
+                    border: Border.all(
+                      color: const Color.fromRGBO(0, 0, 0, 0.06),
+                    ),
                   ),
                   child: CupertinoButton(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
                     onPressed: () {
-                      // demo de questões para a matéria: cada item com id/texto
                       final demoQuestoes = <Map<String, String>>[
                         {'id': '1', 'texto': '${m['nome']} - Questão 1: Enunciado exemplo'},
                         {'id': '2', 'texto': '${m['nome']} - Questão 2: Enunciado exemplo'},
                       ];
 
-                      // CONVERSÃO: transforma List<Map> -> List<String> (apenas os textos)
                       final List<String> questoesTextos =
                           demoQuestoes.map((q) => q['texto'] ?? '').toList();
 
@@ -74,7 +65,7 @@ class QuestoesTabPage extends StatelessWidget {
                         CupertinoPageRoute(
                           builder: (_) => VisualizarQuestoesMateriaPage(
                             materia: m['nome'] as String,
-                            questoes: questoesTextos, // agora compatível com a assinatura existente
+                            questoes: questoesTextos,
                           ),
                         ),
                       );
@@ -84,21 +75,37 @@ class QuestoesTabPage extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: CupertinoColors.systemGroupedBackground,
+                            color: AppColors.primary.withOpacity(0.1),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Icon(CupertinoIcons.doc_text, color: CupertinoColors.systemRed),
+                          child: Icon(
+                            PhosphorIconsFill.files,
+                            color: AppColors.primary,
+                            size: 26,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
                             m['nome'] as String,
-                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 16,
+                            ),
                           ),
                         ),
-                        Text('${m['count']}', style: const TextStyle(color: CupertinoColors.systemGrey)),
+                        Text(
+                          '${m['count']}',
+                          style: const TextStyle(
+                            color: CupertinoColors.systemGrey,
+                          ),
+                        ),
                         const SizedBox(width: 8),
-                        const Icon(CupertinoIcons.right_chevron, color: CupertinoColors.systemGrey),
+                        Icon(
+                          PhosphorIconsRegular.caretRight,
+                          color: CupertinoColors.systemGrey,
+                          size: 22,
+                        ),
                       ],
                     ),
                   ),
@@ -107,7 +114,6 @@ class QuestoesTabPage extends StatelessWidget {
 
               const SizedBox(height: 8),
 
-              // Card do gráfico — usa componente local SimpleBarChart
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
@@ -115,19 +121,23 @@ class QuestoesTabPage extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: CupertinoColors.white,
                   borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(color: const Color.fromRGBO(0, 0, 0, 0.03), blurRadius: 6, offset: const Offset(0, 3)),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color.fromRGBO(0, 0, 0, 0.03),
+                      blurRadius: 6,
+                      offset: Offset(0, 3),
+                    ),
                   ],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Questões por Matéria', style: TextStyle(fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 240,
-                      child: SimpleBarChart(data: data),
+                    const Text(
+                      'Questões por Matéria',
+                      style: TextStyle(fontWeight: FontWeight.w600),
                     ),
+                    const SizedBox(height: 12),
+                    SizedBox(height: 240, child: SimpleBarChart(data: data)),
                   ],
                 ),
               ),
@@ -141,7 +151,6 @@ class QuestoesTabPage extends StatelessWidget {
   }
 }
 
-/// Gráfico de barras simples (copiado / levemente adaptado)
 class SimpleBarChart extends StatelessWidget {
   final Map<String, int> data;
   const SimpleBarChart({required this.data, super.key});
@@ -158,7 +167,9 @@ class SimpleBarChart extends StatelessWidget {
     final accent = _lighten(primary, .22);
 
     final items = data.entries.toList();
-    final maxValue = items.isEmpty ? 1 : items.map((e) => e.value).reduce((a, b) => a > b ? a : b);
+    final maxValue = items.isEmpty
+        ? 1
+        : items.map((e) => e.value).reduce((a, b) => a > b ? a : b);
     const double maxBarHeight = 140;
 
     return Column(
@@ -167,7 +178,12 @@ class SimpleBarChart extends StatelessWidget {
           children: [
             Row(
               children: [
-                Container(width: 12, height: 12, decoration: BoxDecoration(color: primary, shape: BoxShape.circle)),
+                Container(
+                  width: 12,
+                  height: 12,
+                  decoration:
+                      BoxDecoration(color: primary, shape: BoxShape.circle),
+                ),
                 const SizedBox(width: 8),
                 const Text('Série: 1', style: TextStyle(fontSize: 13)),
               ],
@@ -175,7 +191,12 @@ class SimpleBarChart extends StatelessWidget {
             const SizedBox(width: 16),
             Row(
               children: [
-                Container(width: 12, height: 12, decoration: BoxDecoration(color: accent, shape: BoxShape.circle)),
+                Container(
+                  width: 12,
+                  height: 12,
+                  decoration:
+                      BoxDecoration(color: accent, shape: BoxShape.circle),
+                ),
                 const SizedBox(width: 8),
                 const Text('Série: 2', style: TextStyle(fontSize: 13)),
               ],
@@ -184,50 +205,74 @@ class SimpleBarChart extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Expanded(
-          child: LayoutBuilder(builder: (context, constraints) {
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: List.generate(items.length, (i) {
-                final label = items[i].key;
-                final value = items[i].value;
-                final normalized = maxValue == 0 ? 0.0 : (value / maxValue);
-                final barHeight = (normalized * maxBarHeight).clamp(6.0, maxBarHeight);
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: List.generate(items.length, (i) {
+                  final label = items[i].key;
+                  final value = items[i].value;
+                  final normalized = maxValue == 0 ? 0.0 : (value / maxValue);
+                  final barHeight =
+                      (normalized * maxBarHeight).clamp(6.0, maxBarHeight);
 
-                return Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Text(value.toString(), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                        const SizedBox(height: 6),
-                        Container(
-                          height: barHeight,
-                          width: double.infinity,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(10),
-                            gradient: LinearGradient(
-                              begin: Alignment.bottomCenter,
-                              end: Alignment.topCenter,
-                              colors: [primary, accent],
+                  return Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Text(
+                            value.toString(),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
                             ),
-                            boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 6, offset: Offset(0, 3))],
                           ),
-                        ),
-                        const SizedBox(height: 10),
-                        SizedBox(
-                          height: 40,
-                          child: Center(
-                            child: Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                          const SizedBox(height: 6),
+                          Container(
+                            height: barHeight,
+                            width: double.infinity,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(10),
+                              gradient: LinearGradient(
+                                begin: Alignment.bottomCenter,
+                                end: Alignment.topCenter,
+                                colors: [primary, accent],
+                              ),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x22000000),
+                                  blurRadius: 6,
+                                  offset: Offset(0, 3),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            height: 40,
+                            child: Center(
+                              child: Text(
+                                label,
+                                textAlign: TextAlign.center,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              }),
-            );
-          }),
+                  );
+                }),
+              );
+            },
+          ),
         ),
       ],
     );
