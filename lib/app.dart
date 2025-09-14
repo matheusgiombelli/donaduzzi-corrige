@@ -1,35 +1,70 @@
 import 'package:flutter/cupertino.dart';
-import 'core/app_colors.dart';
-import 'core/routes.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:donaduzzi_corrige/core/theme/theme_extensions.dart';
+import 'package:donaduzzi_corrige/core/routes.dart';
+
+/// Widget raiz do aplicativo
 class DonaduzziCorrigeApp extends StatelessWidget {
   const DonaduzziCorrigeApp({super.key});
 
   @override
   Widget build(BuildContext context) {
+    return const ProviderScope(
+      child: _AppCore(),
+    );
+  }
+}
+
+/// Core do aplicativo
+class _AppCore extends ConsumerWidget {
+  const _AppCore();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Observa o brightness do tema
+    final brightness = ref.brightness;
+    // Observa as cores atuais
+    final colors = ref.colors;
+
     return CupertinoApp(
       debugShowCheckedModeBanner: false,
       title: 'Donaduzzi Corrige',
-      theme: const CupertinoThemeData(
-        brightness: Brightness.light,
-        primaryColor: AppColors.primary,
-        primaryContrastingColor: AppColors.primary,
-        scaffoldBackgroundColor: AppColors.bg,
-        barBackgroundColor: CupertinoColors.white,
+      theme: CupertinoThemeData(
+        brightness: brightness,
+        primaryColor: colors.primary,
+        primaryContrastingColor: colors.primary,
+        scaffoldBackgroundColor: colors.background,
+        barBackgroundColor: colors.surface,
         textTheme: CupertinoTextThemeData(
-          textStyle: TextStyle(color: AppColors.text, fontSize: 16, inherit: true),
+          textStyle: TextStyle(
+            color: colors.text,
+            fontSize: 16,
+            fontFamily: 'Inter',
+            inherit: true,
+          ),
           navTitleTextStyle: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w600,
-            color: AppColors.text,
+            color: colors.text,
+            fontFamily: 'Inter',
             inherit: true,
           ),
-          tabLabelTextStyle: TextStyle(fontSize: 12, color: AppColors.muted, inherit: true),
-          actionTextStyle: TextStyle(color: AppColors.primary, inherit: true),
+          tabLabelTextStyle: TextStyle(
+            fontSize: 12,
+            color: colors.muted,
+            fontFamily: 'Inter',
+            inherit: true,
+          ),
+          actionTextStyle: TextStyle(
+            color: colors.callToAction,
+            fontFamily: 'Inter',
+            inherit: true,
+          ),
         ),
       ),
-      initialRoute: AppRoutes.login,
-      onGenerateRoute: AppRoutes.generateRoute,
+      initialRoute: AppRoutes.initial,
+      onGenerateRoute: onGenerateRoute,
     );
   }
 }

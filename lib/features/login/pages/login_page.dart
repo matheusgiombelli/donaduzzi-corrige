@@ -1,47 +1,52 @@
-// lib/features/login/pages/login_page.dart
 import 'package:flutter/cupertino.dart';
-import 'package:donaduzzi_corrige/core/theme/app_colors.dart';
-import 'package:donaduzzi_corrige/core/widgets/tab_scaffold.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
-class LoginPage extends StatefulWidget {
+import 'package:donaduzzi_corrige/core/routes.dart';
+import 'package:donaduzzi_corrige/core/theme/theme_extensions.dart';
+import 'package:donaduzzi_corrige/core/theme/app_colors.dart';
+import 'package:donaduzzi_corrige/core/utils/color_utils.dart';
+
+class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
+
   @override
-  State<LoginPage> createState() => _LoginPageState();
+  ConsumerState<LoginPage> createState() => _LoginPageState();
 }
 
-class _LoginPageState extends State<LoginPage> {
+class _LoginPageState extends ConsumerState<LoginPage> {
   final email = TextEditingController();
   final senha = TextEditingController();
   bool loading = false;
   bool obscure = true;
+
+  @override
+  void dispose() {
+    email.dispose();
+    senha.dispose();
+    super.dispose();
+  }
 
   Future<void> _entrar() async {
     setState(() => loading = true);
     await Future.delayed(const Duration(milliseconds: 500));
     if (!mounted) return;
     setState(() => loading = false);
-    Navigator.of(context).pushReplacement(
-      CupertinoPageRoute(builder: (_) => const AppNavBar()),
-    );
-  }
-
-  // deixa o primary um pouco mais escuro para o botão em estado de loading
-  Color _darken(Color color, [double amount = .12]) {
-    final hsl = HSLColor.fromColor(color);
-    final darker =
-        hsl.withLightness((hsl.lightness - amount).clamp(0.0, 1.0));
-    return darker.toColor();
+    Navigator.pushReplacementNamed(context, AppRoutes.app);
   }
 
   @override
   Widget build(BuildContext context) {
-    final primary = AppColors.light.primary; // Cor principal para o formulário
-    final accent = AppColors.light.callToAction; // Cor principal para o botão
-    final disabledColor = _darken(AppColors.light.callToAction); // Cor para o estado de carregamento (light mode)
-    final darkThemeDisabledColor = _darken(AppColors.dark.callToAction); // Cor para o estado de carregamento (dark mode futuro)
+    final colors = ref.colors;
+
+    // Cores do formulário
+    final primary = colors.primary;
+    final accent = colors.callToAction;
+    final disabledColor = ColorUtils.darken(colors.callToAction);
 
     return CupertinoPageScaffold(
-      backgroundColor: CupertinoColors.white,
+      backgroundColor: colors.background,
       child: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -51,17 +56,17 @@ class _LoginPageState extends State<LoginPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // LOGO (ajuste o path conforme nota abaixo)
+                  // LOGO
                   Padding(
                     padding: const EdgeInsets.only(bottom: 24),
-                    child: Image.asset(
-                      'assets/images/logocorrigedonaduzzi.png',
+                    child: SvgPicture.asset(
+                      'assets/images/donaduzzi-corrige-logo.svg',
                       height: 56,
                       fit: BoxFit.contain,
                     ),
                   ),
 
-                  // CARTÃO vinho
+                  // CARTÃO principal
                   Container(
                     decoration: BoxDecoration(
                       color: primary,
@@ -71,11 +76,11 @@ class _LoginPageState extends State<LoginPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        const Text(
+                        Text(
                           'BEM-VINDO',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: CupertinoColors.white,
+                            color: colors.surface,
                             fontSize: 28,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 0.5,
@@ -87,6 +92,7 @@ class _LoginPageState extends State<LoginPage> {
                           placeholder: 'Email',
                           controller: email,
                           keyboardType: TextInputType.emailAddress,
+                          colors: colors,
                         ),
                         const SizedBox(height: 14),
 
@@ -94,23 +100,22 @@ class _LoginPageState extends State<LoginPage> {
                           placeholder: 'Senha',
                           controller: senha,
                           obscureText: obscure,
+                          colors: colors,
                           suffix: CupertinoButton(
                             padding: const EdgeInsets.only(right: 12),
-                            minSize: 0,
-                            onPressed: () =>
-                                setState(() => obscure = !obscure),
+                            onPressed: () => setState(() => obscure = !obscure),
                             child: Icon(
                               obscure
-                                  ? CupertinoIcons.eye_slash
-                                  : CupertinoIcons.eye,
-                              color: CupertinoColors.systemGrey,
+                                  ? PhosphorIconsRegular.eyeSlash
+                                  : PhosphorIconsRegular.eye,
+                              color: colors.muted,
                               size: 20,
                             ),
                           ),
                         ),
                         const SizedBox(height: 22),
 
-                        // Botão Entrar — cor mais clara para destaque
+                        // Botão Entrar
                         SizedBox(
                           width: double.infinity,
                           child: CupertinoButton(
@@ -120,12 +125,15 @@ class _LoginPageState extends State<LoginPage> {
                             borderRadius: BorderRadius.circular(28),
                             onPressed: loading ? null : _entrar,
                             child: loading
-                                ? const CupertinoActivityIndicator(color: CupertinoColors.systemGrey)
-                                : const Text(
+                                ? CupertinoActivityIndicator(
+                                    color: colors.surface,
+                                  )
+                                : Text(
                                     'Entrar',
                                     style: TextStyle(
                                       fontSize: 18,
-                                      color: CupertinoColors.white,
+                                      color: colors.surface,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                           ),
@@ -147,6 +155,7 @@ class _PillField extends StatelessWidget {
   const _PillField({
     required this.placeholder,
     required this.controller,
+    required this.colors,
     this.obscureText = false,
     this.keyboardType,
     this.suffix,
@@ -154,6 +163,7 @@ class _PillField extends StatelessWidget {
 
   final String placeholder;
   final TextEditingController controller;
+  final AppColorsBase colors;
   final bool obscureText;
   final TextInputType? keyboardType;
   final Widget? suffix;
@@ -162,15 +172,15 @@ class _PillField extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: CupertinoColors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(28),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
             blurRadius: 10,
             spreadRadius: -2,
-            offset: Offset(0, 2),
-            color: Color(0x22000000),
-          )
+            offset: const Offset(0, 2),
+            color: colors.border.withValues(alpha: 0.3),
+          ),
         ],
       ),
       child: CupertinoTextField(
@@ -179,9 +189,11 @@ class _PillField extends StatelessWidget {
         placeholder: placeholder,
         keyboardType: keyboardType,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: const BoxDecoration(
-          color: CupertinoColors.white,
-          borderRadius: BorderRadius.all(Radius.circular(28)),
+        style: TextStyle(color: colors.text),
+        placeholderStyle: TextStyle(color: colors.muted),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: const BorderRadius.all(Radius.circular(28)),
         ),
         suffix: suffix,
       ),

@@ -1,0 +1,220 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project Overview
+
+**Donaduzzi Corrige** is a Flutter application for correcting exams/tests for Donaduzzi Institution. The app is built using:
+- Flutter SDK 3.0.0+
+- Cupertino (iOS-style) design system (NOT Material Design)
+- Riverpod for state management
+- Dio for HTTP networking
+- Phosphor Icons for iconography (with CupertinoIcons for native widgets)
+- SVG support (flutter_svg)
+- PDF viewing capabilities (pdfx)
+
+## Development Commands
+
+### Running the App
+```bash
+flutter run
+```
+
+### Testing
+```bash
+# Run all tests
+flutter test
+
+# Run a specific test file
+flutter test test/widget_test.dart
+```
+
+### Build
+```bash
+# Build for Android
+flutter build apk
+
+# Build for iOS
+flutter build ios
+
+# Build for Windows
+flutter build windows
+```
+
+### Code Quality
+```bash
+# Run linter
+flutter analyze
+
+# Format code
+flutter format lib/
+
+# Get dependencies
+flutter pub get
+
+# Clean build artifacts
+flutter clean
+```
+
+## Architecture
+
+### Core Patterns
+- **UI Framework**: Pure Cupertino widgets (CupertinoApp, not MaterialApp)
+- **State Management**: Flutter Riverpod with NotifierProvider pattern
+- **Routing**: Named routes with onGenerateRoute in `lib/core/routes.dart`
+- **Feature Structure**: Features are organized in `lib/features/` with subdirectories for each feature (login, home, etc.)
+
+### Directory Structure
+```
+lib/
+├── main.dart                    # App entry point, system configuration
+├── app.dart                     # Root widget with ProviderScope and CupertinoApp
+├── core/
+│   ├── routes.dart             # Route definitions and navigation
+│   ├── network/
+│   │   ├── dio_client.dart     # HTTP client configuration
+│   │   └── auth_middleware.dart # Bearer token interceptor
+│   ├── theme/
+│   │   ├── app_colors.dart     # Color palettes (light/dark themes)
+│   │   ├── theme_provider.dart # Theme state management
+│   │   └── theme_extensions.dart # WidgetRef & BuildContext extensions
+│   ├── utils/
+│   │   └── color_utils.dart    # Color manipulation utilities (darken, lighten)
+│   └── widgets/                # Shared/reusable widgets
+│       ├── app_page_scaffold.dart   # Scaffold for simple pages
+│       ├── app_tab_scaffold.dart    # Scaffold for tab navigation
+│       └── scaffolds.dart           # Barrel file for scaffolds
+└── features/
+    ├── main/                   # Main shell (post-login)
+    │   └── pages/
+    │       └── main_shell.dart # Tab navigation shell
+    ├── login/
+    │   └── pages/
+    ├── home/
+    │   └── pages/
+    ├── provas/
+    │   └── pages/
+    ├── corrigir/
+    │   └── pages/
+    ├── questoes/
+    │   └── pages/
+    └── ajustes/
+        └── pages/
+```
+
+### Theme System
+The app uses a custom type-safe theme system with light/dark mode support:
+
+- **Colors**: Defined in `lib/core/theme/app_colors.dart` with `AppColorsBase` abstract class
+  - Light and dark palettes implement the base interface
+  - Primary brand color: `#A90F2E` (Donaduzzi red)
+
+- **Theme State**: Managed by Riverpod NotifierProvider in `theme_provider.dart`
+  - State persisted using SharedPreferences
+  - Three providers: `themeProvider`, `colorsProvider`, `brightnessProvider`
+
+- **Accessing Theme**:
+  ```dart
+  // In ConsumerWidget via WidgetRef:
+  final colors = ref.colors;
+  final isDark = ref.isDark;
+  ref.toggleTheme();
+
+  // In regular widgets via BuildContext:
+  final colors = context.colors;
+  final isDark = context.isDark;
+  ```
+
+### Widget System
+The app provides reusable scaffold widgets in `lib/core/widgets/`:
+
+- **AppPageScaffold**: For simple pages with navigation bar
+  - Automatically theme-aware (light/dark mode)
+  - Optional back button and trailing actions
+  - Usage: Detail pages, form pages, etc.
+
+- **AppTabScaffold**: For tab-based navigation
+  - Configurable via `TabConfig` class
+  - Used in `main_shell.dart` (main navigation after login)
+  - Receives list of tabs with page, icon, and label
+
+- **Example**:
+  ```dart
+  // Simple page
+  AppPageScaffold(
+    title: 'Details',
+    child: YourContent(),
+  )
+
+  // Tab navigation (in main_shell.dart)
+  AppTabScaffold(
+    defaultTitle: 'App Name',
+    tabs: [
+      TabConfig(
+        page: HomePage(),
+        icon: PhosphorIconsRegular.house,
+        label: 'Home',
+      ),
+    ],
+  )
+  ```
+
+### Routing System
+The app uses a simplified two-route architecture:
+
+- **Public Route**: `/login` - Authentication page (initial route)
+- **Private Route**: `/app` - Main application (post-login, requires authentication)
+
+All routes are defined in `lib/core/routes.dart` with the `AppRoutes` class:
+```dart
+AppRoutes.login  // '/login'
+AppRoutes.app    // '/app'
+```
+
+Navigation is handled via named routes:
+```dart
+Navigator.pushReplacementNamed(context, AppRoutes.app);
+```
+
+### Utilities
+**ColorUtils** (`lib/core/utils/color_utils.dart`): Color manipulation utilities
+- `ColorUtils.darken(Color color, [double amount])` - Darkens a color
+- `ColorUtils.lighten(Color color, [double amount])` - Lightens a color
+- Used for creating button disabled states and color variations
+
+### Network Layer
+- **Dio Client**: Configured in `lib/core/network/dio_client.dart`
+- **Authentication**: Bearer token handled by `AuthInterceptor` in `auth_middleware.dart`
+- Add token to requests: `options.headers['Authorization'] = 'Bearer $token'`
+
+### Fonts & Assets
+- Custom font: **Inter** (variable weight 400)
+- Assets location: `assets/fonts/` and `assets/images/`
+
+## Coding Standards
+
+The project enforces strict linting rules via `analysis_options.yaml`:
+- `avoid_print: true` - Use proper logging instead of print
+- `prefer_const_constructors: true` - Use const where possible
+- `prefer_final_locals: true` - Prefer final for local variables
+- `avoid_dynamic_calls: true` - Avoid dynamic type calls
+- `avoid_positional_boolean_parameters: true` - Use named parameters for booleans
+- `public_member_api_docs: false` - Documentation not enforced
+
+## Important Notes
+
+1. **Cupertino Only**: This app uses iOS-style Cupertino widgets exclusively. Do not import or use Material widgets.
+
+2. **Icons**: Use `phosphor_flutter` for most icons. `cupertino_icons` is available for native Cupertino widgets (e.g., `CupertinoNavigationBarBackButton`). Import: `import 'package:phosphor_flutter/phosphor_flutter.dart';`
+
+3. **Portrait Only**: The app is locked to portrait orientation (configured in `main.dart`).
+
+4. **Riverpod Pattern**: All state management uses Riverpod. Features should follow the NotifierProvider pattern seen in `theme_provider.dart`.
+
+5. **Type Safety**: The theme system demonstrates the project's preference for type-safe patterns (e.g., `AppColorsBase` abstract class).
+
+6. **Feature Organization**: Each feature lives in `lib/features/<feature_name>/` with its own subdirectories for pages, widgets, models, etc.
+
+7. **Scaffolds**: Use `AppPageScaffold` for simple pages and `AppTabScaffold` for tab navigation (see `main_shell.dart`).
+
+8. **Routes**: Navigation is centralized in `lib/core/routes.dart` with a simplified two-route system: `/login` (public) and `/app` (private, post-authentication).
