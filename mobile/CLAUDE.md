@@ -137,10 +137,12 @@ The app provides reusable scaffold widgets in `lib/core/widgets/`:
   - Configurable via `TabConfig` class
   - Used in `main_shell.dart` (main navigation after login)
   - Receives list of tabs with page, icon, and label
+  - **IMPORTANT**: Pages used inside tabs should NOT use `AppPageScaffold` or add their own navigation bar
+  - Tab pages should return `CupertinoPageScaffold` directly without a navigation bar
 
 - **Example**:
   ```dart
-  // Simple page
+  // Simple page (NOT for tabs)
   AppPageScaffold(
     title: 'Details',
     child: YourContent(),
@@ -157,6 +159,31 @@ The app provides reusable scaffold widgets in `lib/core/widgets/`:
       ),
     ],
   )
+
+  // CORRECT: Page for use inside a tab
+  class HomePage extends ConsumerWidget {
+    @override
+    Widget build(BuildContext context, WidgetRef ref) {
+      final colors = ref.colors;
+      return CupertinoPageScaffold(
+        backgroundColor: colors.background,
+        child: SafeArea(
+          child: YourContent(),
+        ),
+      );
+    }
+  }
+
+  // WRONG: Do NOT use AppPageScaffold inside tab pages
+  class HomePage extends ConsumerWidget {
+    @override
+    Widget build(BuildContext context, WidgetRef ref) {
+      return AppPageScaffold(  // ❌ WRONG - creates duplicate navbar
+        title: 'Home',
+        child: YourContent(),
+      );
+    }
+  }
   ```
 
 ### Routing System
@@ -218,3 +245,91 @@ The project enforces strict linting rules via `analysis_options.yaml`:
 7. **Scaffolds**: Use `AppPageScaffold` for simple pages and `AppTabScaffold` for tab navigation (see `main_shell.dart`).
 
 8. **Routes**: Navigation is centralized in `lib/core/routes.dart` with a simplified two-route system: `/login` (public) and `/app` (private, post-authentication).
+
+9. **Cupertino Dialogs - IMPORTANT**:
+   - Always use the CORRECT BuildContext when working with dialogs
+   - The dialog builder provides its own context - use it for closing the dialog
+   - Use the outer context for navigation after the dialog closes
+   - **DO NOT** use `isDestructiveAction: true` unless the action is truly destructive (like deleting data permanently)
+   - For simple confirmations (like logout), both buttons should have the same color (default blue)
+   - **CRITICAL**: When navigating from inside a tab (CupertinoTabScaffold), ALWAYS use `rootNavigator: true`
+
+   **CORRECT Pattern (from a regular page)**:
+   ```dart
+   void _showConfirmDialog(BuildContext context) {
+     showCupertinoDialog<void>(
+       context: context,
+       builder: (dialogContext) => CupertinoAlertDialog(
+         title: const Text('Confirm'),
+         content: const Text('Are you sure?'),
+         actions: [
+           CupertinoDialogAction(
+             child: const Text('Cancel'),
+             onPressed: () => Navigator.of(dialogContext).pop(),
+           ),
+           CupertinoDialogAction(
+             child: const Text('Confirm'),
+             onPressed: () async {
+               Navigator.of(dialogContext).pop();
+               if (context.mounted) {
+                 Navigator.of(context).pushReplacementNamed('/route');
+               }
+             },
+           ),
+         ],
+       ),
+     );
+   }
+   ```
+
+   **CORRECT Pattern (from inside a TAB - like AjustesPage)**:
+   ```dart
+   void _showLogoutDialog(BuildContext context) {
+     showCupertinoDialog<void>(
+       context: context,
+       builder: (dialogContext) => CupertinoAlertDialog(
+         title: const Text('Logout'),
+         content: const Text('Are you sure?'),
+         actions: [
+           CupertinoDialogAction(
+             child: const Text('Cancel'),
+             onPressed: () => Navigator.of(dialogContext).pop(),
+           ),
+           CupertinoDialogAction(
+             child: const Text('Logout'),
+             onPressed: () async {
+               Navigator.of(dialogContext).pop();
+               // Perform logout operations
+               if (context.mounted) {
+                 // IMPORTANT: Use rootNavigator: true when inside a tab
+                 Navigator.of(context, rootNavigator: true).pushReplacementNamed('/login');
+               }
+             },
+           ),
+         ],
+       ),
+     );
+   }
+   ```
+
+   **WRONG Patterns**:
+   ```dart
+   // ❌ WRONG - Using wrong context
+   builder: (_) => CupertinoAlertDialog(
+     actions: [
+       CupertinoDialogAction(
+         onPressed: () => Navigator.pop(context),  // Wrong context!
+       ),
+     ],
+   )
+
+   // ❌ WRONG - Missing rootNavigator when navigating from a tab
+   // This will cause: "Could not find a generator for route"
+   Navigator.of(context).pushReplacementNamed('/login');  // Missing rootNavigator: true
+
+   // ❌ WRONG - Unnecessary isDestructiveAction for simple confirmations
+   CupertinoDialogAction(
+     isDestructiveAction: true,  // Don't use for logout/simple confirms
+     child: const Text('Logout'),
+   )
+   ```

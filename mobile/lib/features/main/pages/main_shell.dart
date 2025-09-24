@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import 'package:donaduzzi_corrige/core/widgets/scaffolds.dart';
+import 'package:donaduzzi_corrige/features/ajustes/pages/ajustes_page.dart';
 
 /// Shell principal da aplicação após o login.
 ///
@@ -54,7 +55,7 @@ class MainShell extends StatelessWidget {
 
         // Tab 4 - Ajustes
         TabConfig(
-          page: _PlaceholderPage(name: 'Ajustes'),
+          page: AjustesPage(),
           icon: PhosphorIconsRegular.gear,
           label: 'Ajustes',
         ),

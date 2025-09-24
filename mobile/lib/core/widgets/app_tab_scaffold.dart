@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:donaduzzi_corrige/core/theme/theme_extensions.dart';
 import 'package:donaduzzi_corrige/core/theme/app_colors.dart';
@@ -17,7 +18,7 @@ class TabConfig {
   });
 }
 
-class AppTabScaffold extends StatelessWidget {
+class AppTabScaffold extends ConsumerWidget {
   final List<TabConfig> tabs;
   final String? defaultTitle;
   final bool showNavigationBar;
@@ -30,19 +31,20 @@ class AppTabScaffold extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = ref.colors;
 
     return CupertinoTabScaffold(
       tabBar: CupertinoTabBar(
-        iconSize: 24,
+        iconSize: 28,
+        height: 56,
         backgroundColor: colors.surface,
         activeColor: colors.primary,
         inactiveColor: colors.muted,
         border: Border(
           top: BorderSide(
             color: colors.border,
-            width: 0.6,
+            width: 0.5,
           ),
         ),
         items: tabs

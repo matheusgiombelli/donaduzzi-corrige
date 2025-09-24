@@ -39,11 +39,20 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final colors = ref.colors;
+    final isDark = ref.isDark;
 
-    // Cores do formulário
-    final primary = colors.primary;
-    final accent = colors.callToAction;
-    final disabledColor = ColorUtils.darken(colors.callToAction);
+    // Opção 1: Card neutro no dark mode (estilo Apple)
+    final cardColor = isDark
+        ? const Color(0xFF1C1C1E)  // Cinza escuro Apple no dark
+        : colors.primary;  // Vermelho no modo claro
+
+    final fieldColor = isDark
+        ? const Color(0xFF2C2C2E)  // Cinza mais claro para os campos
+        : colors.surface;  // Branco no modo claro
+
+    // Usa a mesma cor do botão em ambos os modos
+    final accent = AppColors.light.callToAction;  // #C62828 em ambos os modos
+    final disabledColor = ColorUtils.darken(accent);
 
     return CupertinoPageScaffold(
       backgroundColor: colors.background,
@@ -69,18 +78,18 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   // CARTÃO principal
                   Container(
                     decoration: BoxDecoration(
-                      color: primary,
+                      color: cardColor,
                       borderRadius: BorderRadius.circular(24),
                     ),
                     padding: const EdgeInsets.fromLTRB(20, 22, 20, 26),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Text(
+                        const Text(
                           'BEM-VINDO',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: colors.surface,
+                            color: Color(0xFFFFFFFF),  // Branco fixo em ambos os modos
                             fontSize: 28,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 0.5,
@@ -93,6 +102,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           controller: email,
                           keyboardType: TextInputType.emailAddress,
                           colors: colors,
+                          fieldColor: fieldColor,
                         ),
                         const SizedBox(height: 14),
 
@@ -101,6 +111,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           controller: senha,
                           obscureText: obscure,
                           colors: colors,
+                          fieldColor: fieldColor,
                           suffix: CupertinoButton(
                             padding: const EdgeInsets.only(right: 12),
                             onPressed: () => setState(() => obscure = !obscure),
@@ -115,24 +126,24 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         ),
                         const SizedBox(height: 22),
 
-                        // Botão Entrar
+                        // Botão Entrar (Squircle Apple)
                         SizedBox(
                           width: double.infinity,
                           child: CupertinoButton(
                             color: accent,
                             disabledColor: disabledColor,
                             padding: const EdgeInsets.symmetric(vertical: 16),
-                            borderRadius: BorderRadius.circular(28),
+                            borderRadius: BorderRadius.circular(12),  // Squircle Apple (raio menor, mais característico)
                             onPressed: loading ? null : _entrar,
                             child: loading
-                                ? CupertinoActivityIndicator(
-                                    color: colors.surface,
+                                ? const CupertinoActivityIndicator(
+                                    color: Color(0xFFFFFFFF),  // Sempre branco
                                   )
-                                : Text(
+                                : const Text(
                                     'Entrar',
                                     style: TextStyle(
                                       fontSize: 18,
-                                      color: colors.surface,
+                                      color: Color(0xFFFFFFFF),  // Sempre branco
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -156,6 +167,7 @@ class _PillField extends StatelessWidget {
     required this.placeholder,
     required this.controller,
     required this.colors,
+    required this.fieldColor,
     this.obscureText = false,
     this.keyboardType,
     this.suffix,
@@ -164,6 +176,7 @@ class _PillField extends StatelessWidget {
   final String placeholder;
   final TextEditingController controller;
   final AppColorsBase colors;
+  final Color fieldColor;
   final bool obscureText;
   final TextInputType? keyboardType;
   final Widget? suffix;
@@ -172,7 +185,7 @@ class _PillField extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: colors.surface,
+        color: fieldColor,
         borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
@@ -192,7 +205,7 @@ class _PillField extends StatelessWidget {
         style: TextStyle(color: colors.text),
         placeholderStyle: TextStyle(color: colors.muted),
         decoration: BoxDecoration(
-          color: colors.surface,
+          color: fieldColor,
           borderRadius: const BorderRadius.all(Radius.circular(28)),
         ),
         suffix: suffix,
