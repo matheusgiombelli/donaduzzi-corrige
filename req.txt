@@ -1,0 +1,19 @@
+pip install sqlalchemy[asyncio] // asyncpg
+pydantic
+uvicorn[standard]
+fastapi
+alembic
+
+
+loguru
+pytest
+
+
+
+======
+fastapi
+uvicorn
+sqlalchemy[asyncio]
+asyncpg
+python-dotenv
+======

@@ -1,16 +1,25 @@
-# donaduzzi_nuke_again
+```py
+python -m venv venv
+```
 
-A new Flutter project.
+```py
+python -m uvicorn main:app --reload
+```
 
-## Getting Started
+```bash
+docker-compose up --build
+```
 
-This project is a starting point for a Flutter application.
+```bash
+docker system prune -a --volumes --force
+docker builder prune --all
+```
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```bash
+docker system prune -a --volumes --force && \
+docker builder prune --all --force && \
+docker image prune -a --force && \
+docker container prune --force && \
+docker volume prune --force && \
+docker network prune --force
+```
