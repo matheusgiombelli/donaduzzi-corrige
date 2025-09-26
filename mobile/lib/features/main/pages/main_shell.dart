@@ -3,6 +3,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import 'package:donaduzzi_corrige/core/widgets/scaffolds.dart';
 import 'package:donaduzzi_corrige/features/ajustes/pages/ajustes_page.dart';
+import 'package:donaduzzi_corrige/features/corrigir/pages/corrigir_page.dart';
 
 /// Shell principal da aplicação após o login.
 ///
@@ -41,7 +42,7 @@ class MainShell extends StatelessWidget {
 
         // Tab 2 - Corrigir
         TabConfig(
-          page: _PlaceholderPage(name: 'Corrigir'),
+          page: CorrigirPage(),
           icon: PhosphorIconsRegular.magnifyingGlass,
           label: 'Corrigir',
         ),
@@ -69,9 +70,9 @@ class MainShell extends StatelessWidget {
 /// IMPORTANTE: Substituir pelos widgets reais quando criar as features:
 /// - HomePage (em /features/home/pages/home_page.dart)
 /// - ProvasPage (em /features/provas/pages/provas_page.dart)
-/// - CorrigirPage (em /features/corrigir/pages/corrigir_page.dart)
+/// - ✅ CorrigirPage (implementado em /features/corrigir/pages/corrigir_page.dart)
 /// - QuestoesPage (em /features/questoes/pages/questoes_page.dart)
-/// - AjustesPage (em /features/ajustes/pages/ajustes_page.dart)
+/// - ✅ AjustesPage (implementado em /features/ajustes/pages/ajustes_page.dart)
 class _PlaceholderPage extends StatelessWidget {
   final String name;
 
