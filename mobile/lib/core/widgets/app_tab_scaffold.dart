@@ -75,19 +75,30 @@ class AppTabScaffold extends ConsumerWidget {
     AppColorsBase colors,
   ) {
     return CupertinoTabView(
-      builder: (_) {
+      builder: (tabContext) {
         if (!showNavigationBar) {
           return child;
         }
 
-        return CupertinoPageScaffold(
-          navigationBar: title != null
-              ? CupertinoNavigationBar(
-                  middle: Text(title),
-                  backgroundColor: colors.surface,
-                )
-              : null,
-          child: child,
+        // Cria um Consumer para reagir às mudanças de tema
+        return Consumer(
+          builder: (_, ref, __) {
+            final currentColors = ref.colors;
+
+            return CupertinoPageScaffold(
+              backgroundColor: currentColors.background,
+              navigationBar: title != null
+                  ? CupertinoNavigationBar(
+                      middle: Text(
+                        title,
+                        style: TextStyle(color: currentColors.text),
+                      ),
+                      backgroundColor: currentColors.surface,
+                    )
+                  : null,
+              child: child,
+            );
+          },
         );
       },
     );

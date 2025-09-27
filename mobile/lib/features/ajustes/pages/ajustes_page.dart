@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import 'package:donaduzzi_corrige/core/routes.dart';
-import 'package:donaduzzi_corrige/core/theme/app_colors.dart';
 import 'package:donaduzzi_corrige/core/theme/theme_extensions.dart';
 import 'package:donaduzzi_corrige/core/theme/theme_provider.dart';
 import 'package:donaduzzi_corrige/core/network/auth_middleware.dart';
@@ -29,10 +28,9 @@ class AjustesPage extends ConsumerWidget {
                 padding: const EdgeInsets.all(16),
                 children: [
                   // Seção: Preferências
-                  _SectionHeader(
+                  const _SectionHeader(
                     title: 'Preferências',
                     icon: PhosphorIconsRegular.sliders,
-                    colors: colors,
                   ),
                   const SizedBox(height: 12),
 
@@ -60,7 +58,6 @@ class AjustesPage extends ConsumerWidget {
                           onChanged: (_) => ref
                               .read(mobileDataProvider.notifier)
                               .toggle(),
-                          colors: colors,
                         ),
 
                         // Divider
@@ -80,7 +77,6 @@ class AjustesPage extends ConsumerWidget {
                           value: isDarkTheme,
                           onChanged: (_) =>
                               ref.read(themeProvider.notifier).toggleTheme(),
-                          colors: colors,
                         ),
                       ],
                     ),
@@ -90,7 +86,7 @@ class AjustesPage extends ConsumerWidget {
             ),
 
             // Botão de logout fixado no rodapé
-            _LogoutButton(colors: colors, ref: ref),
+            const _LogoutButton(),
           ],
         ),
       ),
@@ -99,19 +95,19 @@ class AjustesPage extends ConsumerWidget {
 }
 
 /// Widget para cabeçalho de seção
-class _SectionHeader extends StatelessWidget {
+class _SectionHeader extends ConsumerWidget {
   final String title;
   final IconData icon;
-  final AppColorsBase colors;
 
   const _SectionHeader({
     required this.title,
     required this.icon,
-    required this.colors,
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = ref.colors;
+
     return Row(
       children: [
         Icon(
@@ -134,13 +130,12 @@ class _SectionHeader extends StatelessWidget {
 }
 
 /// Widget para item de configuração
-class _SettingItem extends StatelessWidget {
+class _SettingItem extends ConsumerWidget {
   final IconData icon;
   final String title;
   final String subtitle;
   final bool value;
   final ValueChanged<bool> onChanged;
-  final AppColorsBase colors;
 
   const _SettingItem({
     required this.icon,
@@ -148,11 +143,12 @@ class _SettingItem extends StatelessWidget {
     required this.subtitle,
     required this.value,
     required this.onChanged,
-    required this.colors,
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = ref.colors;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
@@ -210,22 +206,18 @@ class _SettingItem extends StatelessWidget {
 }
 
 /// Widget para botão de logout
-class _LogoutButton extends StatelessWidget {
-  final AppColorsBase colors;
-  final WidgetRef ref;
-
-  const _LogoutButton({
-    required this.colors,
-    required this.ref,
-  });
+class _LogoutButton extends ConsumerWidget {
+  const _LogoutButton();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = ref.colors;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       child: CupertinoButton(
         padding: EdgeInsets.zero,
-        onPressed: () => _showLogoutDialog(context),
+        onPressed: () => _showLogoutDialog(context, ref),
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(vertical: 14),
@@ -264,7 +256,7 @@ class _LogoutButton extends StatelessWidget {
     );
   }
 
-  void _showLogoutDialog(BuildContext context) {
+  void _showLogoutDialog(BuildContext context, WidgetRef ref) {
     showCupertinoDialog<void>(
       context: context,
       builder: (dialogContext) => CupertinoAlertDialog(

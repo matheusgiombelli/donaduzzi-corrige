@@ -101,7 +101,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           placeholder: 'Email',
                           controller: email,
                           keyboardType: TextInputType.emailAddress,
-                          colors: colors,
                           fieldColor: fieldColor,
                         ),
                         const SizedBox(height: 14),
@@ -110,7 +109,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           placeholder: 'Senha',
                           controller: senha,
                           obscureText: obscure,
-                          colors: colors,
                           fieldColor: fieldColor,
                           suffix: CupertinoButton(
                             padding: const EdgeInsets.only(right: 12),
@@ -162,11 +160,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 }
 
-class _PillField extends StatelessWidget {
+class _PillField extends ConsumerWidget {
   const _PillField({
     required this.placeholder,
     required this.controller,
-    required this.colors,
     required this.fieldColor,
     this.obscureText = false,
     this.keyboardType,
@@ -175,14 +172,15 @@ class _PillField extends StatelessWidget {
 
   final String placeholder;
   final TextEditingController controller;
-  final AppColorsBase colors;
   final Color fieldColor;
   final bool obscureText;
   final TextInputType? keyboardType;
   final Widget? suffix;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = ref.colors;
+
     return Container(
       decoration: BoxDecoration(
         color: fieldColor,
