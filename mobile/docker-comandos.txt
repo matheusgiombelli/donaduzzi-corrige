@@ -3,4 +3,5 @@ docker create --name flutter-temp flutter-apk
 docker cp flutter-temp:/output/app-release.apk ./app-release.apk
 
 
+
 docker run --rm -v ${PWD}:/app flutter-apk
