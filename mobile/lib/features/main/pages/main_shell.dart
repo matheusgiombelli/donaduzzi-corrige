@@ -6,6 +6,7 @@ import 'package:donaduzzi_corrige/core/widgets/scaffolds.dart';
 import 'package:donaduzzi_corrige/core/theme/theme_extensions.dart';
 import 'package:donaduzzi_corrige/features/ajustes/pages/ajustes_page.dart';
 import 'package:donaduzzi_corrige/features/corrigir/pages/corrigir_page.dart';
+import 'package:donaduzzi_corrige/features/prova/pages/provas_page.dart';
 
 /// Shell principal da aplicação após o login.
 ///
@@ -37,7 +38,7 @@ class MainShell extends ConsumerWidget {
 
         // Tab 1 - Provas
         TabConfig(
-          page: _PlaceholderPage(name: 'Provas'),
+          page: ProvasPage(),
           icon: PhosphorIconsRegular.listChecks,
           label: 'Provas',
         ),
