@@ -1,9 +1,10 @@
 import 'package:dio/dio.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Provider para a base URL da API
 final baseUrlProvider = Provider<String>((ref) {
-  return 'https://localhost:8000/';
+  return dotenv.get('BASE_URL', fallback: 'http://localhost:8000');
 });
 
 /// Provider para o timeout de conexão

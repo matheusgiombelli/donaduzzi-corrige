@@ -1,4 +1,21 @@
 services:
+  flutter-web:
+    build:
+      context: ./mobile
+      dockerfile: Dockerfile.dev
+    container_name: flutter-web
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./mobile:/app
+      - ./.env:/app/.env:ro
+      - /app/.dart_tool
+      - /app/build
+    stdin_open: true
+    tty: true
+    networks:
+      - backend
+
   fastapi:
     image: fastapi-donaduzzi-corrige:latest
     build:

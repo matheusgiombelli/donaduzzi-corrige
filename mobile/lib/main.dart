@@ -1,11 +1,15 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import 'app.dart';
 
 void main() async {
   // Garante que o Flutter esteja inicializado
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Carrega as variáveis de ambiente do .env
+  await dotenv.load(fileName: '.env');
 
   // Configurações de orientação (opcional - ajuste conforme necessário)
   await SystemChrome.setPreferredOrientations([

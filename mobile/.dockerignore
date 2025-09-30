@@ -1,8 +1,46 @@
-# Ignorar pastas de build e cache
+# Build artifacts
 build/
 .dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
 .packages
-.gradle/
+
+# IDE
 .idea/
+.vscode/
+*.swp
+*.swo
+
+# Android
+.gradle/
+android/.gradle/
+android/app/build/
+android/app/debug/
+android/app/profile/
+android/app/release/
+
+# iOS
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/Flutter.framework
+ios/Flutter/Flutter.podspec
+
+# Linux
+linux/flutter/ephemeral/
+
+# Windows
+windows/flutter/ephemeral/
+
+# macOS
+macos/Flutter/ephemeral/
+
+# Git
 .git/
-pubspec.lock
+.gitignore
+
+# Environment
+.env.local
+
+# Documentation
+*.md
+!README.md

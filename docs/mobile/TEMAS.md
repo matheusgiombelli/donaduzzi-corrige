@@ -1,14 +1,14 @@
-# Guia de Uso de Temas no Donaduzzi Corrige
+# Guia de Uso de Temas - Donaduzzi Corrige
 
 ## Regra Principal: SEMPRE use ConsumerWidget para widgets que dependem do tema
 
-### ❌ ERRADO - StatelessWidget com tema
+### ERRADO - StatelessWidget com tema
 ```dart
 class MyWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // PROBLEMA: Não reagirá a mudanças de tema!
-    final colors = context.colors; // ❌ NÃO FUNCIONA
+    final colors = context.colors; // NÃO FUNCIONA
 
     return Container(
       color: colors.background,
@@ -18,7 +18,7 @@ class MyWidget extends StatelessWidget {
 }
 ```
 
-### ❌ ERRADO - StatelessWidget recebendo cores como parâmetro
+### ERRADO - StatelessWidget recebendo cores como parâmetro
 ```dart
 class MyWidget extends StatelessWidget {
   final AppColorsBase colors;
@@ -34,14 +34,14 @@ class MyWidget extends StatelessWidget {
 }
 ```
 
-### ✅ CORRETO - ConsumerWidget
+### CORRETO - ConsumerWidget
 ```dart
 class MyWidget extends ConsumerWidget {
   const MyWidget({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // ✅ CORRETO: Reagirá automaticamente a mudanças de tema
+    // CORRETO: Reagirá automaticamente a mudanças de tema
     final colors = ref.colors;
 
     return Container(
@@ -103,38 +103,38 @@ A paleta `AppColorsBase` contém:
 ## Widgets que já estão corretos
 
 Todos os widgets do projeto agora usam `ConsumerWidget` quando dependem do tema:
-- ✅ `AppPageScaffold` - Scaffold padrão com navegação
-- ✅ `AppTabScaffold` - Scaffold com tabs
-- ✅ `AjustesPage` - Página de ajustes
-- ✅ `_SectionHeader` - Cabeçalho de seção
-- ✅ `_SettingItem` - Item de configuração
-- ✅ `_LogoutButton` - Botão de logout
-- ✅ `_PlaceholderPage` - Página placeholder
-- ✅ `MainShell` - Shell principal
-- ✅ `_PillField` - Campo de formulário
-- ✅ `LoginPage` - Página de login
+- `AppPageScaffold` - Scaffold padrão com navegação
+- `AppTabScaffold` - Scaffold com tabs
+- `AjustesPage` - Página de ajustes
+- `_SectionHeader` - Cabeçalho de seção
+- `_SettingItem` - Item de configuração
+- `_LogoutButton` - Botão de logout
+- `_PlaceholderPage` - Página placeholder
+- `MainShell` - Shell principal
+- `_PillField` - Campo de formulário
+- `LoginPage` - Página de login
 
 ## Checklist ao criar novos widgets
 
 Antes de criar um novo widget, pergunte-se:
 
 1. **Este widget usa cores do tema?**
-   - ✅ SIM → Use `ConsumerWidget`
-   - ❌ NÃO → Pode usar `StatelessWidget`
+   - SIM: Use `ConsumerWidget`
+   - NÃO: Pode usar `StatelessWidget`
 
 2. **Este widget exibe texto com estilo?**
-   - ✅ SIM → Use `ConsumerWidget` (texto usa `colors.text`)
-   - ❌ NÃO → Pode usar `StatelessWidget`
+   - SIM: Use `ConsumerWidget` (texto usa `colors.text`)
+   - NÃO: Pode usar `StatelessWidget`
 
 3. **Este widget tem background colorido?**
-   - ✅ SIM → Use `ConsumerWidget` (usa `colors.background/surface`)
-   - ❌ NÃO → Pode usar `StatelessWidget`
+   - SIM: Use `ConsumerWidget` (usa `colors.background/surface`)
+   - NÃO: Pode usar `StatelessWidget`
 
 4. **Este widget tem ícones coloridos?**
-   - ✅ SIM → Use `ConsumerWidget` (usa `colors.primary/muted`)
-   - ❌ NÃO → Pode usar `StatelessWidget`
+   - SIM: Use `ConsumerWidget` (usa `colors.primary/muted`)
+   - NÃO: Pode usar `StatelessWidget`
 
-**Se respondeu SIM a qualquer pergunta acima, use `ConsumerWidget`!**
+Se respondeu SIM a qualquer pergunta acima, use `ConsumerWidget`
 
 ## Como verificar se há problemas
 
@@ -150,7 +150,7 @@ Depois, verifique cada arquivo manualmente para garantir que:
 
 ## Exemplo completo de migração
 
-**Antes (❌ ERRADO):**
+**Antes (ERRADO):**
 ```dart
 class MyCard extends StatelessWidget {
   final String title;
@@ -168,10 +168,10 @@ class MyCard extends StatelessWidget {
 }
 
 // Uso
-MyCard(title: 'Hello', colors: ref.colors) // ❌ Não atualizará!
+MyCard(title: 'Hello', colors: ref.colors) // Não atualizará
 ```
 
-**Depois (✅ CORRETO):**
+**Depois (CORRETO):**
 ```dart
 class MyCard extends ConsumerWidget {
   final String title;
@@ -190,7 +190,7 @@ class MyCard extends ConsumerWidget {
 }
 
 // Uso
-MyCard(title: 'Hello') // ✅ Atualizará automaticamente!
+MyCard(title: 'Hello') // Atualizará automaticamente
 ```
 
 ## Resumo
