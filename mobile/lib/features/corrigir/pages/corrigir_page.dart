@@ -5,7 +5,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import 'package:donaduzzi_corrige/core/theme/theme_extensions.dart';
 import 'corrigir_analise_page.dart';
-import '../../home/pages/corrigir_resumo_page.dart';
+import 'corrigir_resumo_page.dart';
 
 class CorrigirPage extends ConsumerStatefulWidget {
   const CorrigirPage({super.key});

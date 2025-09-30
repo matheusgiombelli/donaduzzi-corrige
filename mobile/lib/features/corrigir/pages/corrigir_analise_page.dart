@@ -5,7 +5,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import 'package:donaduzzi_corrige/core/theme/theme_extensions.dart';
 import 'package:donaduzzi_corrige/core/widgets/app_page_scaffold.dart';
-import '../../home/pages/corrigir_resumo_page.dart';
+import 'corrigir_resumo_page.dart';
 
 class CorrigirAnalisePage extends ConsumerWidget {
   final String provaId;

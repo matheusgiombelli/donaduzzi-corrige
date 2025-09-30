@@ -333,3 +333,4 @@ The project enforces strict linting rules via `analysis_options.yaml`:
      child: const Text('Logout'),
    )
    ```
+- lembre-se de dar prioridade a utilização da biblioteca phosphor icons para icones do aplicativo
