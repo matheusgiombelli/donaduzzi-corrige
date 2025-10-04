@@ -1,5 +1,6 @@
 services:
   flutter-web:
+    image: flutter-web-donaduzzi-corrige:latest
     build:
       context: ./mobile
       dockerfile: Dockerfile.dev
@@ -9,12 +10,22 @@ services:
     volumes:
       - ./mobile:/app
       - ./.env:/app/.env:ro
-      - /app/.dart_tool
-      - /app/build
+      # Volumes nomeados para cache persistente
+      - flutter-dart-tool:/app/.dart_tool
+      - flutter-build:/app/build
     stdin_open: true
     tty: true
+    environment:
+      - FLUTTER_WEB_USE_SKIA=false
+      - FLUTTER_WEB_AUTO_DETECT=false
     networks:
       - backend
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
   fastapi:
     image: fastapi-donaduzzi-corrige:latest
@@ -57,7 +68,12 @@ services:
 
 volumes:
   pg-data:
-    name: volume-donaduzzi-corrige
+    name: db-donaduzzi-corrige
+  # Volumes nomeados para cache do Flutter
+  flutter-dart-tool:
+    name: flutter-dart-tool-cache
+  flutter-build:
+    name: flutter-build-cache
 
 networks:
   backend:
