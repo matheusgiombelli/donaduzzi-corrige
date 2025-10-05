@@ -1,11 +1,9 @@
-from fastapi import FastAPI, status
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
-from sqlalchemy import text
 import uvicorn
 
-from app.database import init_db, close_db, get_db
+from app.database import init_db, close_db
 from app.middleware import AuthMiddleware
 from app.routers import api_router
 
@@ -49,15 +47,6 @@ app.add_middleware(
 
 # Middleware Autenticação
 app.add_middleware(AuthMiddleware)
-
-@app.get("/health", tags=["Health"])
-async def health_check():
-    try:
-        async for db in get_db():
-            await db.execute(text("SELECT 1"))
-        return JSONResponse(content={"status": "ok"}, status_code=status.HTTP_200_OK)
-    except Exception as e:
-        return JSONResponse(content={"status": "error", "detail": str(e)}, status_code=status.HTTP_503_SERVICE_UNAVAILABLE)
 
 # Incluir routers
 app.include_router(api_router)

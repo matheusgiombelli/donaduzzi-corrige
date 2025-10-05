@@ -71,7 +71,7 @@ backend/
 └── app/
     ├── database.py              # Database configuration, engine, session
     ├── middleware.py            # AuthMiddleware for protected routes
-    ├── login.py                 # JWT authentication logic & /login endpoint
+    ├── login.py                 # JWT authentication logic & /api/login endpoint
     ├── models/                  # SQLAlchemy ORM models
     │   ├── UsuarioModel.py
     │   ├── TurmaModel.py
@@ -92,8 +92,9 @@ backend/
     ├── repository/              # Data access layer
     │   └── UserRepository.py
     └── routers/                 # API route definitions
-        ├── __init__.py          # Main api_router aggregator
+        ├── __init__.py          # Main api_router aggregator (prefix="/api")
         ├── AuthRoutes.py        # RESTRICTED_PATHS configuration
+        ├── HealthRoutes.py      # Health check endpoint
         └── UsuarioRoute.py
 ```
 
@@ -190,7 +191,7 @@ Located in `app/login.py`:
 
 ### Authentication Flow
 
-1. **Login** (`POST /login`):
+1. **Login** (`POST /api/login`):
    - Accepts email + password
    - Returns JWT access token
    - Validates against hashed password (bcrypt)
@@ -222,9 +223,9 @@ Located in `app/login.py`:
 **IMPORTANT**: Add protected routes to `RESTRICTED_PATHS` in `app/routers/AuthRoutes.py`:
 ```python
 RESTRICTED_PATHS = set([
-    "/users",
-    "/provas",
-    # Add more protected paths here
+    "/api/users",
+    "/api/provas",
+    # Add more protected paths here (include /api prefix)
 ])
 ```
 
@@ -246,11 +247,15 @@ async def protected_endpoint(
 Routes are organized in `app/routers/`:
 
 - **Main Router**: `api_router` in `app/routers/__init__.py`
+  - Configured with `prefix="/api"` - all routes will have `/api` prefix
   - Aggregates all feature routers
   - Included in `main.py` via `app.include_router(api_router)`
 
 - **Authentication**: Handled in `app/login.py` with `login_router`
-  - `POST /login` - Authenticate and get JWT token
+  - `POST /api/login` - Authenticate and get JWT token
+
+- **Health Check**: Handled in `app/routers/HealthRoutes.py`
+  - `GET /api/health` - Check database connection and API status
 
 - **Feature Routers**: Add new routers in `app/routers/`
   ```python
@@ -265,7 +270,11 @@ Routes are organized in `app/routers/`:
 
   # Register in app/routers/__init__.py
   api_router.include_router(my_router)
+
+  # Final route: GET /api/my-feature/
   ```
+
+**IMPORTANT**: All routes automatically receive the `/api` prefix from `api_router`. When defining RESTRICTED_PATHS or calling endpoints, always include the `/api` prefix.
 
 ### Schemas (Pydantic)
 Located in `app/schemas/`, used for request/response validation:
@@ -329,16 +338,17 @@ raise HTTPException(
 
 ## Important Notes
 
-1. **Async Everywhere**: All database operations and route handlers should be async
-2. **Session Management**: Always use `db_dependency` for database sessions
-3. **Authentication**: Add protected routes to `RESTRICTED_PATHS` in `AuthRoutes.py`
-4. **Password Security**: Never store plain passwords; always use `get_password_hash()`
-5. **API Documentation**: Available at `/docs` (Swagger UI) and `/redoc` (ReDoc)
-6. **Health Check**: `GET /health` endpoint for monitoring (checks DB connection)
-7. **CORS**: Currently set to allow all origins (`*`) - configure properly for production
-8. **Environment**: Use `.env` file for configuration (see `.env.example`)
-9. **Migrations**: Use Alembic for database schema changes
-10. **Type Annotations**: Use type hints for better IDE support and validation
+1. **API Prefix**: All API routes use `/api` prefix (configured in `api_router`)
+2. **Async Everywhere**: All database operations and route handlers should be async
+3. **Session Management**: Always use `db_dependency` for database sessions
+4. **Authentication**: Add protected routes to `RESTRICTED_PATHS` in `AuthRoutes.py` (include `/api` prefix)
+5. **Password Security**: Never store plain passwords; always use `get_password_hash()`
+6. **API Documentation**: Available at `/docs` (Swagger UI) and `/redoc` (ReDoc)
+7. **Health Check**: `GET /api/health` endpoint for monitoring (checks DB connection)
+8. **CORS**: Currently set to allow all origins (`*`) - configure properly for production
+9. **Environment**: Use `.env` file for configuration (see `.env.example`)
+10. **Migrations**: Use Alembic for database schema changes
+11. **Type Annotations**: Use type hints for better IDE support and validation
 
 ## Coding Standards
 
