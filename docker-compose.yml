@@ -7,6 +7,8 @@ services:
     container_name: flutter-web
     ports:
       - "3000:3000"
+    depends_on:
+      - fastapi
     volumes:
       - ./mobile:/app
       - ./.env:/app/.env:ro
