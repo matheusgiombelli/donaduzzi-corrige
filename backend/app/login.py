@@ -1,3 +1,4 @@
+import os
 from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
@@ -5,14 +6,17 @@ from jose import jwt, JWTError
 from passlib.context import CryptContext
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from dotenv import load_dotenv
 
 from app.database import db_dependency
 from app.models.UsuarioModel import Usuario
 from app.schemas.UsuarioSchema import TokenSchema, LoginRequestForm
 
-SECRET_KEY = "your-secret-key"
+load_dotenv()
+
+SECRET_KEY = os.getenv("SECRET_KEY", "your-secret-key-fallback")
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 30
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("JWT_EXPIRATION_MINUTES", "30"))
 
 login_router = APIRouter()
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/login")
@@ -39,6 +43,8 @@ async def authenticate_user(email: str, password: str, db: AsyncSession):
     user = result.scalar_one_or_none()
 
     if not user:
+        return False
+    if not user.ativo:
         return False
     if not verify_password(password, user.senha):
         return False
