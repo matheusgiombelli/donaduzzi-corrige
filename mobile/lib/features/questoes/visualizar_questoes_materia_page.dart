@@ -81,26 +81,13 @@ class VisualizarQuestoesMateriaPage extends ConsumerWidget {
                 ),
               ),
               CupertinoButton(
-                padding: EdgeInsets.zero,
+                padding: const EdgeInsets.all(6),
+                minSize: 0,
                 onPressed: hasChartData ? openChartPage : null,
-                child: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: hasChartData
-                        ? colors.primary.withValues(alpha: 0.12)
-                        : colors.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: hasChartData
-                          ? colors.primary.withValues(alpha: 0.6)
-                          : colors.border.withValues(alpha: 0.3),
-                    ),
-                  ),
-                  child: Icon(
-                    PhosphorIconsRegular.chartBar,
-                    color: hasChartData ? colors.primary : colors.muted,
-                    size: 22,
-                  ),
+                child: Icon(
+                  PhosphorIconsRegular.chartBar,
+                  color: hasChartData ? colors.primary : colors.muted,
+                  size: 22,
                 ),
               ),
             ],
