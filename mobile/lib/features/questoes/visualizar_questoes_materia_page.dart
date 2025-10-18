@@ -115,61 +115,63 @@ class VisualizarQuestoesMateriaPage extends ConsumerWidget {
             ),
           if (hasQuestions)
             ...questoes.map(
-              (q) => Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: colors.border.withValues(alpha: 0.2),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
+              (q) {
+                final separatorIndex = q.indexOf(':');
+                final title = separatorIndex >= 0
+                    ? q.substring(0, separatorIndex).trim()
+                    : q.trim();
+                final subtitle = separatorIndex >= 0
+                    ? q.substring(separatorIndex + 1).trim()
+                    : null;
+
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: colors.border.withValues(alpha: 0.35),
                     ),
-                  ],
-                  border: Border.all(
-                    color: colors.primary.withValues(alpha: 0.08),
                   ),
-                ),
-                child: CupertinoButton(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 14,
-                  ),
-                  onPressed: () => _showQuestionDetails(context, q),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: colors.primary.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Icon(
-                          PhosphorIconsRegular.fileText,
-                          color: colors.primary,
-                          size: 24,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          q,
+                  child: CupertinoButton(
+                    alignment: Alignment.centerLeft,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 14,
+                    ),
+                    onPressed: () => _showQuestionDetails(context, q),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 16,
+                            fontWeight: FontWeight.w700,
                             color: colors.text,
                           ),
                         ),
-                      ),
-                      Icon(
-                        PhosphorIconsRegular.caretRight,
-                        color: colors.muted,
-                        size: 22,
-                      ),
-                    ],
+                        if (subtitle != null && subtitle.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: colors.muted,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
         ],
       ),
