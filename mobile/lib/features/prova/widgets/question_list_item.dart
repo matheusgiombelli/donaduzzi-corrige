@@ -10,7 +10,6 @@ import '../models/question.dart';
 class QuestionListItem extends ConsumerWidget {
   final Question question;
   final VoidCallback? onTap;
-  final VoidCallback? onEdit;
   final VoidCallback? onDelete;
   final bool showPreview;
 
@@ -18,7 +17,6 @@ class QuestionListItem extends ConsumerWidget {
     super.key,
     required this.question,
     this.onTap,
-    this.onEdit,
     this.onDelete,
     this.showPreview = true,
   });
@@ -69,19 +67,6 @@ class QuestionListItem extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  if (onEdit != null)
-                    CupertinoButton(
-                      padding: const EdgeInsets.all(4),
-                      minSize: 0,
-                      onPressed: onEdit,
-                      child: Icon(
-                        PhosphorIconsRegular.pencilSimple,
-                        color: colors.primary,
-                        size: 20,
-                      ),
-                    ),
-                  if (onEdit != null && onDelete != null)
-                    const SizedBox(width: 4),
                   if (onDelete != null)
                     CupertinoButton(
                       padding: const EdgeInsets.all(4),

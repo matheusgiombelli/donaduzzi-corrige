@@ -6,6 +6,7 @@ import 'package:donaduzzi_corrige/core/routes.dart';
 import 'package:donaduzzi_corrige/core/theme/theme_extensions.dart';
 import 'package:donaduzzi_corrige/core/theme/theme_provider.dart';
 import 'package:donaduzzi_corrige/core/network/auth_middleware.dart';
+import 'package:donaduzzi_corrige/core/providers/user_provider.dart';
 import 'package:donaduzzi_corrige/features/ajustes/providers/mobile_data_provider.dart';
 
 class AjustesPage extends ConsumerWidget {
@@ -276,11 +277,15 @@ class _LogoutButton extends ConsumerWidget {
               // Limpa o token de autenticação
               await ref.read(authTokenProvider.notifier).clearToken();
 
-              // Navega para a tela de login usando o Navigator RAIZ
+              // Limpa os dados do usuário
+              await ref.read(userProvider.notifier).clearUser();
+
+              // Navega para a tela de login usando o Navigator RAIZ e limpa o histórico
               // IMPORTANTE: rootNavigator: true é necessário porque estamos dentro de uma tab
               if (context.mounted) {
-                Navigator.of(context, rootNavigator: true).pushReplacementNamed(
+                Navigator.of(context, rootNavigator: true).pushNamedAndRemoveUntil(
                   AppRoutes.login,
+                  (route) => false, // Remove todas as rotas anteriores
                 );
               }
             },

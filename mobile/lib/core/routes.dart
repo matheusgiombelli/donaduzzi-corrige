@@ -4,28 +4,109 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import 'package:donaduzzi_corrige/features/main/pages/main_shell.dart';
 import 'package:donaduzzi_corrige/features/login/pages/login_page.dart';
+import 'package:donaduzzi_corrige/core/pages/splash_page.dart';
 import 'package:donaduzzi_corrige/core/theme/theme_extensions.dart';
 import 'package:donaduzzi_corrige/core/widgets/scaffolds.dart';
+import 'package:donaduzzi_corrige/core/providers/user_provider.dart';
+import 'package:donaduzzi_corrige/core/network/auth_middleware.dart';
 
 class AppRoutes {
+  static const String splash = '/';
   static const String login = '/login';
   static const String app = '/app';
 
-  static const String initial = login;
+  static const String initial = splash;
+}
+
+/// Provider container global (será inicializado no main.dart)
+/// Usado para acessar providers dentro de onGenerateRoute
+ProviderContainer? _globalProviderContainer;
+
+/// Define o container global de providers
+void setGlobalProviderContainer(ProviderContainer container) {
+  _globalProviderContainer = container;
+}
+
+/// Cria uma rota sem animação (transição instantânea)
+/// Usada para mudanças de contexto de autenticação (login ↔ app)
+Route<T> _createNoAnimationRoute<T>({
+  required Widget page,
+  required RouteSettings settings,
+}) {
+  return PageRouteBuilder<T>(
+    settings: settings,
+    pageBuilder: (context, animation, secondaryAnimation) => page,
+    transitionDuration: Duration.zero,
+    reverseTransitionDuration: Duration.zero,
+  );
 }
 
 Route<dynamic>? onGenerateRoute(RouteSettings settings) {
+  // IMPORTANTE: Verifica se a inicialização já foi completada
+  // Se ainda não foi, redireciona para splash para aguardar carregamento
+  final isInitialized =
+      _globalProviderContainer?.read(authInitializedProvider) ?? false;
+
+  // Se não está inicializado e não é a splash, vai para splash
+  if (!isInitialized && settings.name != AppRoutes.splash) {
+    return _createNoAnimationRoute(
+      page: const SplashPage(),
+      settings: const RouteSettings(name: AppRoutes.splash),
+    );
+  }
+
+  // Agora pode verificar autenticação com segurança (dados já carregados)
+  final isAuthenticated = _globalProviderContainer
+          ?.read(userProvider.notifier)
+          .isAuthenticated ??
+      false;
+
+  final isTokenValid = _globalProviderContainer
+          ?.read(authTokenProvider.notifier)
+          .isTokenValid ??
+      false;
+
+  // Para estar realmente autenticado, precisa ter usuário E token válido
+  final isFullyAuthenticated = isAuthenticated && isTokenValid;
+
   switch (settings.name) {
-    case AppRoutes.login:
-      return CupertinoPageRoute(
+    case AppRoutes.splash:
+      // Splash screen sempre é acessível
+      return _createNoAnimationRoute(
+        page: const SplashPage(),
         settings: settings,
-        builder: (_) => const LoginPage(),
+      );
+
+    case AppRoutes.login:
+      // Se já está TOTALMENTE autenticado (usuário + token válido), redireciona para /app
+      if (isFullyAuthenticated) {
+        return _createNoAnimationRoute(
+          page: const MainShell(),
+          settings: RouteSettings(
+            name: AppRoutes.app,
+            arguments: settings.arguments,
+          ),
+        );
+      }
+      return _createNoAnimationRoute(
+        page: const LoginPage(),
+        settings: settings,
       );
 
     case AppRoutes.app:
-      return CupertinoPageRoute(
+      // Se NÃO está TOTALMENTE autenticado, redireciona para /login
+      if (!isFullyAuthenticated) {
+        return _createNoAnimationRoute(
+          page: const LoginPage(),
+          settings: RouteSettings(
+            name: AppRoutes.login,
+            arguments: settings.arguments,
+          ),
+        );
+      }
+      return _createNoAnimationRoute(
+        page: const MainShell(),
         settings: settings,
-        builder: (_) => const MainShell(),
       );
 
     default:

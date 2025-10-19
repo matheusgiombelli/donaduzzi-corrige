@@ -17,11 +17,24 @@ class DonaduzziCorrigeApp extends StatelessWidget {
 }
 
 /// Core do aplicativo
-class _AppCore extends ConsumerWidget {
+class _AppCore extends ConsumerStatefulWidget {
   const _AppCore();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_AppCore> createState() => _AppCoreState();
+}
+
+class _AppCoreState extends ConsumerState<_AppCore> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      setGlobalProviderContainer(ProviderScope.containerOf(context));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     // Observa o brightness do tema
     final brightness = ref.brightness;
     // Observa as cores atuais
