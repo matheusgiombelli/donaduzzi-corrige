@@ -3,38 +3,80 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../core/theme/theme_extensions.dart';
+import '../../core/widgets/scaffolds.dart';
+import '../prova/models/question.dart';
+import '../prova/widgets/question_list_item.dart';
+import 'questoes_graficos_materia_page.dart';
 
-/// Página de visualização de questões de uma matéria específica
-///
-/// Exibe a lista de questões de uma matéria selecionada.
-/// Ao clicar em uma questão, um diálogo é exibido com os detalhes (mock).
+/// Detalhes das questoes de uma materia especifica.
 class VisualizarQuestoesMateriaPage extends ConsumerWidget {
   final String materia;
-  final List<String> questoes;
+  final List<Question> questoes;
+  final Map<String, int> questoesPorMateria;
 
   const VisualizarQuestoesMateriaPage({
     super.key,
     required this.materia,
     required this.questoes,
+    this.questoesPorMateria = const {},
   });
 
-  void _showQuestionDetails(BuildContext context, String question) {
-    showCupertinoDialog<void>(
+  void _showQuestionDetails(
+    BuildContext context,
+    WidgetRef ref,
+    Question question,
+  ) {
+    final colors = ref.colors;
+
+    showCupertinoModalPopup<void>(
       context: context,
-      builder: (dialogContext) => CupertinoAlertDialog(
-        title: Text(question),
-        content: const Padding(
-          padding: EdgeInsets.only(top: 8.0),
-          child: Text(
-            'Detalhes da questão mock. Aqui você pode mostrar enunciado, alternativas, etc.',
-          ),
+      builder: (modalContext) => AppPageScaffold(
+        title: question.title,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(
+              question.statement,
+              style: TextStyle(
+                color: colors.text,
+                fontSize: 15,
+              ),
+            ),
+            const SizedBox(height: 16),
+            if (question.type == QuestionType.mcq)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: question.alternatives.asMap().entries.map((entry) {
+                  final idx = entry.key;
+                  final text = entry.value;
+                  final isCorrect = question.correctIndex == idx;
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      children: [
+                        Icon(
+                          isCorrect
+                              ? PhosphorIconsFill.checkCircle
+                              : PhosphorIconsRegular.circle,
+                          color: isCorrect
+                              ? CupertinoColors.systemGreen
+                              : colors.muted,
+                          size: 22,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '${String.fromCharCode(65 + idx)}) $text',
+                            style: TextStyle(color: colors.text),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              ),
+          ],
         ),
-        actions: [
-          CupertinoDialogAction(
-            child: const Text('Fechar'),
-            onPressed: () => Navigator.of(dialogContext).pop(),
-          ),
-        ],
       ),
     );
   }
@@ -43,102 +85,87 @@ class VisualizarQuestoesMateriaPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = ref.colors;
 
-    return CupertinoPageScaffold(
-      backgroundColor: colors.background,
-      navigationBar: CupertinoNavigationBar(
-        previousPageTitle: 'Voltar',
-        middle: Text(materia),
-        backgroundColor: colors.surface,
-        border: Border(
-          bottom: BorderSide(
-            color: colors.border,
-            width: 0.5,
+    final hasQuestions = questoes.isNotEmpty;
+    final hasChartData = questoesPorMateria.isNotEmpty;
+
+    void openChartPage() {
+      if (!hasChartData) {
+        return;
+      }
+
+      Navigator.of(context).push(
+        CupertinoPageRoute<void>(
+          builder: (_) => QuestoesGraficosMateriaPage(
+            materia: materia,
+            questoesPorMateria: questoesPorMateria,
           ),
         ),
-        transitionBetweenRoutes: false,
-      ),
-      child: SafeArea(
-        child: ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: questoes.length + 1,
-          itemBuilder: (context, index) {
-            // Primeiro item é o cabeçalho
-            if (index == 0) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Banco de Questões - $materia',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      color: colors.text,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-              );
-            }
+      );
+    }
 
-            // Questões
-            final q = questoes[index - 1];
-            return Container(
-              margin: const EdgeInsets.only(bottom: 12),
+    return AppPageScaffold(
+      title: materia,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Text(
+                  'Banco de Questoes - $materia',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: colors.text,
+                  ),
+                ),
+              ),
+              CupertinoButton(
+                padding: const EdgeInsets.all(6),
+                minSize: 0,
+                onPressed: hasChartData ? openChartPage : null,
+                child: Icon(
+                  PhosphorIconsRegular.chartBar,
+                  color: hasChartData ? colors.primary : colors.muted,
+                  size: 22,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (!hasQuestions)
+            Container(
+              margin: const EdgeInsets.only(bottom: 18),
+              padding: const EdgeInsets.symmetric(vertical: 32),
               decoration: BoxDecoration(
                 color: colors.surface,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: colors.border.withValues(alpha: 0.2),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: colors.primary.withValues(alpha: 0.08),
+                  color: colors.border.withValues(alpha: 0.2),
                 ),
               ),
-              child: CupertinoButton(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 14,
-                ),
-                onPressed: () => _showQuestionDetails(context, q),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: colors.primary.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Icon(
-                        PhosphorIconsRegular.fileText,
-                        color: colors.primary,
-                        size: 24,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        q,
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: colors.text,
-                        ),
-                      ),
-                    ),
-                    Icon(
-                      PhosphorIconsRegular.caretRight,
-                      color: colors.muted,
-                      size: 22,
-                    ),
-                  ],
+              child: Text(
+                'Nenhuma questao cadastrada para esta materia.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: colors.muted,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-            );
-          },
-        ),
+            ),
+          if (hasQuestions)
+            ...questoes.map(
+              (question) => Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: QuestionListItem(
+                  question: question,
+                  onTap: () => _showQuestionDetails(context, ref, question),
+                  showPreview: true,
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

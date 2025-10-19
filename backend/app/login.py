@@ -1,4 +1,3 @@
-import os
 from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
@@ -6,17 +5,14 @@ from jose import jwt, JWTError
 from passlib.context import CryptContext
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from dotenv import load_dotenv
 
 from app.database import db_dependency
 from app.models.UsuarioModel import Usuario
-from app.schemas.UsuarioSchema import TokenSchema, LoginRequestForm, LoginResponseSchema, UserDataSchema
+from app.schemas.UsuarioSchema import TokenSchema, LoginRequestForm
 
-load_dotenv()
-
-SECRET_KEY = os.getenv("SECRET_KEY", "your-secret-key-fallback")
+SECRET_KEY = "your-secret-key"
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("JWT_EXPIRATION_MINUTES", "30"))
+ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
 login_router = APIRouter()
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/login")
@@ -44,8 +40,6 @@ async def authenticate_user(email: str, password: str, db: AsyncSession):
 
     if not user:
         return False
-    if not user.ativo:
-        return False
     if not verify_password(password, user.senha):
         return False
     return user
@@ -70,7 +64,7 @@ async def get_current_user(db: db_dependency, token: str = Depends(oauth2_scheme
         raise credentials_exception
     return user
 
-@login_router.post("/login", response_model=LoginResponseSchema)
+@login_router.post("/login", response_model=TokenSchema)
 async def login(db: db_dependency, form_data: LoginRequestForm):
     user = await authenticate_user(form_data.email, form_data.password, db)
     if not user:
@@ -84,17 +78,4 @@ async def login(db: db_dependency, form_data: LoginRequestForm):
     access_token = create_access_token(
         data={"sub": user.email}, expires_delta=access_token_expires
     )
-
-    user_data = UserDataSchema(
-        id=user.id,
-        nome=user.nome,
-        email=user.email,
-        tipo_usuario=user.tipo_usuario
-    )
-
-    # Garantir serialização correta do Pydantic model para dict
-    return LoginResponseSchema(
-        access_token=access_token,
-        token_type="bearer",
-        user=user_data
-    )
+    return {"access_token": access_token, "token_type": "bearer"}

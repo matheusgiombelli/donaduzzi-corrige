@@ -9,10 +9,12 @@ import '../models/question.dart';
 /// Página dedicada para criação de questões com design Apple-inspired
 class CreateQuestionPage extends ConsumerStatefulWidget {
   final void Function(Question)? onSave;
+  final Question? initialQuestion;
 
   const CreateQuestionPage({
     super.key,
     this.onSave,
+    this.initialQuestion,
   });
 
   @override
@@ -24,6 +26,7 @@ class _CreateQuestionPageState extends ConsumerState<CreateQuestionPage> {
   final _statementController = TextEditingController();
   QuestionType _type = QuestionType.mcq;
   Weight _weight = Weight.medium;
+  bool get _isEditing => widget.initialQuestion != null;
 
   // alternativas para MCQ
   final List<TextEditingController> _altControllers = List.generate(
@@ -34,6 +37,37 @@ class _CreateQuestionPageState extends ConsumerState<CreateQuestionPage> {
 
   // mock para upload de foto
   String? _selectedImagePath;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialQuestion;
+    if (initial != null) {
+      _titleController.text = initial.title;
+      _statementController.text = initial.statement;
+      _type = initial.type;
+      _weight = initial.weight;
+
+      if (initial.type == QuestionType.mcq) {
+        for (var i = 0; i < _altControllers.length; i++) {
+          final value =
+              i < initial.alternatives.length ? initial.alternatives[i] : '';
+          _altControllers[i].text = value;
+        }
+        final initialIndex = initial.correctIndex ?? 0;
+        if (initialIndex >= 0 && initialIndex < _altControllers.length) {
+          _correctIndex = initialIndex;
+        } else {
+          _correctIndex = 0;
+        }
+      } else {
+        for (final controller in _altControllers) {
+          controller.clear();
+        }
+        _correctIndex = null;
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -77,17 +111,19 @@ class _CreateQuestionPageState extends ConsumerState<CreateQuestionPage> {
     }
 
     if (_type == QuestionType.mcq) {
-      final alts = _altControllers
-          .map((c) => c.text.trim())
-          .where((s) => s.isNotEmpty)
-          .toList();
+      final alternatives =
+          _altControllers.map((controller) => controller.text.trim()).toList();
 
-      if (alts.length < 2) {
-        _showMessage('Adicione pelo menos 2 alternativas');
+      final hasInvalidAlternative = alternatives.any((alt) => alt.isEmpty);
+      if (hasInvalidAlternative ||
+          alternatives.length != _altControllers.length) {
+        _showMessage('Preencha todas as 5 alternativas');
         return;
       }
 
-      if (_correctIndex == null || _correctIndex! >= alts.length) {
+      if (_correctIndex == null ||
+          _correctIndex! < 0 ||
+          _correctIndex! >= alternatives.length) {
         _showMessage('Selecione a alternativa correta');
         return;
       }
@@ -96,7 +132,7 @@ class _CreateQuestionPageState extends ConsumerState<CreateQuestionPage> {
         title: title,
         statement: statement,
         type: QuestionType.mcq,
-        alternatives: alts,
+        alternatives: alternatives,
         correctIndex: _correctIndex,
         weight: _weight,
       );
@@ -127,9 +163,11 @@ class _CreateQuestionPageState extends ConsumerState<CreateQuestionPage> {
   @override
   Widget build(BuildContext context) {
     final colors = ref.colors;
+    final pageTitle = _isEditing ? 'Editar Questão' : 'Nova Questão';
+    final actionLabel = _isEditing ? 'Salvar Questão' : 'Criar Questão';
 
     return AppPageScaffold(
-      title: 'Nova Questão',
+      title: pageTitle,
       showBackButton: true,
       child: ListView(
         padding: const EdgeInsets.all(16),
@@ -208,7 +246,14 @@ class _CreateQuestionPageState extends ConsumerState<CreateQuestionPage> {
             },
             onValueChanged: (value) {
               if (value != null) {
-                setState(() => _type = value);
+                setState(() {
+                  _type = value;
+                  if (_type == QuestionType.mcq) {
+                    _correctIndex ??= 0;
+                  } else {
+                    _correctIndex = null;
+                  }
+                });
               }
             },
             thumbColor: colors.primary,
@@ -385,9 +430,9 @@ class _CreateQuestionPageState extends ConsumerState<CreateQuestionPage> {
           // Botão Criar Questão
           CupertinoButton.filled(
             onPressed: _createQuestion,
-            child: const Text(
-              'Criar Questão',
-              style: TextStyle(
+            child: Text(
+              actionLabel,
+              style: const TextStyle(
                 color: CupertinoColors.white,
                 fontWeight: FontWeight.w600,
               ),
