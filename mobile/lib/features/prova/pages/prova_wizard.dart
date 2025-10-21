@@ -134,6 +134,20 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
     setState(() => _selectedQuestions.removeAt(index));
   }
 
+  Future<void> _editQuestionAt(int index) async {
+    final existing = _selectedQuestions[index];
+    final updated = await Navigator.of(context).push<Question>(
+      CupertinoPageRoute(
+        builder: (_) => CreateQuestionPage(
+          initialQuestion: existing,
+        ),
+      ),
+    );
+    if (updated != null) {
+      setState(() => _selectedQuestions[index] = updated);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -530,6 +544,7 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
                       return QuestionListItem(
                         question: q,
                         onTap: () => _showQuestionDetail(q),
+                        onEdit: () => _editQuestionAt(i),
                         onDelete: () => _removeQuestionAt(i),
                       );
                     },
@@ -672,58 +687,48 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
 
     showCupertinoModalPopup<void>(
       context: context,
-      builder: (_) => CupertinoPageScaffold(
-        navigationBar: CupertinoNavigationBar(middle: Text(q.title)),
-        child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.all(12),
-            children: [
-              Text(
-                q.statement,
-                style: TextStyle(color: colors.text),
-              ),
-              const SizedBox(height: 12),
-              if (q.type == QuestionType.mcq)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: q.alternatives.asMap().entries.map((e) {
-                    final idx = e.key;
-                    final txt = e.value;
-                    final isCorrect = q.correctIndex == idx;
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Row(
-                        children: [
-                          Icon(
-                            isCorrect
-                                ? PhosphorIconsFill.checkCircle
-                                : PhosphorIconsRegular.circle,
-                            color: isCorrect
-                                ? CupertinoColors.systemGreen
-                                : CupertinoColors.systemGrey,
+      builder: (modalContext) => AppPageScaffold(
+        title: q.title,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(
+              q.statement,
+              style: TextStyle(color: colors.text),
+            ),
+            const SizedBox(height: 16),
+            if (q.type == QuestionType.mcq)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: q.alternatives.asMap().entries.map((e) {
+                  final idx = e.key;
+                  final txt = e.value;
+                  final isCorrect = q.correctIndex == idx;
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      children: [
+                        Icon(
+                          isCorrect
+                              ? PhosphorIconsFill.checkCircle
+                              : PhosphorIconsRegular.circle,
+                          color: isCorrect
+                              ? CupertinoColors.systemGreen
+                              : colors.muted,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '${String.fromCharCode(65 + idx)}) $txt',
+                            style: TextStyle(color: colors.text),
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              '${String.fromCharCode(65 + idx)}) $txt',
-                              style: TextStyle(color: colors.text),
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  }).toList(),
-                ),
-              const SizedBox(height: 18),
-              CupertinoButton.filled(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text(
-                  'Fechar',
-                  style: TextStyle(color: CupertinoColors.white),
-                ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
               ),
-            ],
-          ),
+          ],
         ),
       ),
     );

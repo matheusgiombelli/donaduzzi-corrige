@@ -10,12 +10,14 @@ import 'package:donaduzzi_corrige/core/theme/theme_extensions.dart';
 class MateriaCard extends ConsumerWidget {
   final String titulo;
   final int count;
+  final String area;
   final VoidCallback onOpen;
 
   const MateriaCard({
     super.key,
     required this.titulo,
     required this.count,
+    required this.area,
     required this.onOpen,
   });
 
@@ -55,13 +57,27 @@ class MateriaCard extends ConsumerWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                titulo,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  color: colors.text,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    titulo,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: colors.text,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    area,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: colors.muted,
+                    ),
+                  ),
+                ],
               ),
             ),
             Text(
