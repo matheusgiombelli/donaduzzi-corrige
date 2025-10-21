@@ -212,34 +212,6 @@ Located in `app/login.py`:
    is_valid = verify_password("plain_password", hashed)
    ```
 
-### Response Serialization Best Practice
-
-**CRITICAL**: When returning responses from endpoints, especially with nested Pydantic models, always return the Pydantic schema directly instead of mixing dict with Pydantic objects:
-
-```python
-# ❌ WRONG - Mixing dict with Pydantic objects causes inconsistent serialization
-@router.post("/login", response_model=LoginResponseSchema)
-async def login(data: LoginRequestForm):
-    user_data = UserDataSchema(...)
-    return {
-        "access_token": token,
-        "token_type": "bearer",
-        "user": user_data  # Pydantic object in dict - may serialize as null!
-    }
-
-# ✅ CORRECT - Return Pydantic schema directly
-@router.post("/login", response_model=LoginResponseSchema)
-async def login(data: LoginRequestForm):
-    user_data = UserDataSchema(...)
-    return LoginResponseSchema(
-        access_token=token,
-        token_type="bearer",
-        user=user_data  # FastAPI handles serialization correctly
-    )
-```
-
-**Why this matters**: FastAPI's serialization engine works best when you return Pydantic models directly. Mixing Python dicts with Pydantic objects can lead to incorrect JSON serialization, causing fields to be serialized as `null` or with incorrect types.
-
 ### Middleware (`app/middleware.py`)
 
 **AuthMiddleware** intercepts requests and validates JWT tokens:

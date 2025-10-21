@@ -33,21 +33,6 @@ class TokenSchema(BaseModel):
     access_token: str
     token_type: str
 
-class UserDataSchema(BaseModel):
-    id: int
-    nome: str
-    email: EmailStr
-    tipo_usuario: TipoUsuarioEnum
-
-    class Config:
-        from_attributes = True
-
-class LoginResponseSchema(BaseModel):
-    access_token: str
-    refresh_token: str
-    token_type: str
-    user: UserDataSchema
-
 class LoginRequestForm(BaseModel):
     email: str = Field(..., example="admin@email.com", description="Email do usuário")
     password: str = Field(..., example="senha123", description="Senha do usuário")

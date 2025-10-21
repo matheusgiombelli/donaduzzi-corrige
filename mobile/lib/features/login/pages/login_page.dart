@@ -7,9 +7,6 @@ import 'package:donaduzzi_corrige/core/routes.dart';
 import 'package:donaduzzi_corrige/core/theme/theme_extensions.dart';
 import 'package:donaduzzi_corrige/core/theme/app_colors.dart';
 import 'package:donaduzzi_corrige/core/utils/color_utils.dart';
-import 'package:donaduzzi_corrige/core/network/auth_middleware.dart';
-import 'package:donaduzzi_corrige/core/providers/user_provider.dart';
-import 'package:donaduzzi_corrige/features/login/services/auth_service.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -32,85 +29,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   Future<void> _entrar() async {
-    // Validações
-    final emailText = email.text.trim();
-    final senhaText = senha.text;
-
-    if (emailText.isEmpty || senhaText.isEmpty) {
-      _showErrorDialog('Por favor, preencha todos os campos.');
-      return;
-    }
-
-    // Validação de formato de email básica
-    final emailRegex = RegExp(r'^[^@]+@[^@]+\.[^@]+$');
-    if (!emailRegex.hasMatch(emailText)) {
-      _showErrorDialog('Por favor, insira um email válido.');
-      return;
-    }
-
-    if (senhaText.length < 6) {
-      _showErrorDialog('A senha deve ter pelo menos 6 caracteres.');
-      return;
-    }
-
     setState(() => loading = true);
-
-    try {
-      // Chamar API de login
-      final authService = ref.read(authServiceProvider);
-      final response = await authService.login(
-        emailText,
-        senhaText,
-      );
-
-      // Salvar tokens (access + refresh) usando AuthTokenNotifier
-      await ref.read(authTokenProvider.notifier).setToken(
-            response.accessToken,
-            refreshToken: response.refreshToken,
-          );
-
-      // Salvar dados do usuário usando UserNotifier
-      await ref.read(userProvider.notifier).setUser(response.user);
-
-      if (!mounted) return;
-
-      // Navegar para a tela principal e limpar histórico
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        AppRoutes.app,
-        (route) => false, // Remove todas as rotas anteriores
-      );
-    } on AuthException catch (e) {
-      // Erro de autenticação (credenciais inválidas, etc)
-      if (mounted) {
-        _showErrorDialog(e.message);
-      }
-    } catch (e) {
-      // Erro inesperado
-      if (mounted) {
-        _showErrorDialog('Erro inesperado ao fazer login. Tente novamente.');
-      }
-    } finally {
-      if (mounted) {
-        setState(() => loading = false);
-      }
-    }
-  }
-
-  void _showErrorDialog(String message) {
-    showCupertinoDialog<void>(
-      context: context,
-      builder: (dialogContext) => CupertinoAlertDialog(
-        title: const Text('Erro ao fazer login'),
-        content: Text(message),
-        actions: [
-          CupertinoDialogAction(
-            child: const Text('OK'),
-            onPressed: () => Navigator.of(dialogContext).pop(),
-          ),
-        ],
-      ),
-    );
+    await Future.delayed(const Duration(milliseconds: 500));
+    if (!mounted) return;
+    setState(() => loading = false);
+    Navigator.pushReplacementNamed(context, AppRoutes.app);
   }
 
   @override

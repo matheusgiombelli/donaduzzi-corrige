@@ -15,17 +15,6 @@ class QuestoesPage extends ConsumerStatefulWidget {
 }
 
 class _QuestoesPageState extends ConsumerState<QuestoesPage> {
-  static const String _allAreasOption = 'Todos';
-
-  static const List<String> _areasCursos = [
-    'TI',
-    'Eng. Bioprocessos',
-    'Farmácia',
-    'Administração',
-    'Direito',
-    'Saúde',
-  ];
-
   static const List<Map<String, dynamic>> _materias = [
     {'nome': 'Calculo I', 'count': 24, 'area': 'TI'},
     {'nome': 'Calculo II', 'count': 18, 'area': 'TI'},
@@ -45,7 +34,6 @@ class _QuestoesPageState extends ConsumerState<QuestoesPage> {
   ];
 
   String _searchQuery = '';
-  String _selectedArea = _allAreasOption;
 
   void _onSearchChanged(String value) {
     setState(() {
@@ -53,33 +41,16 @@ class _QuestoesPageState extends ConsumerState<QuestoesPage> {
     });
   }
 
-  void _onAreaSelected(String value) {
-    if (_selectedArea == value) {
-      return;
-    }
-
-    setState(() {
-      _selectedArea = value;
-    });
-  }
-
   List<Map<String, dynamic>> get _filteredMaterias {
     if (_searchQuery.isEmpty) {
-      return _materias
-          .where((materia) =>
-              _selectedArea == _allAreasOption ||
-              materia['area'] == _selectedArea)
-          .toList();
+      return List<Map<String, dynamic>>.from(_materias);
     }
 
     return _materias
         .where(
           (materia) {
             final nome = (materia['nome'] as String).toLowerCase();
-            final matchesSearch = nome.contains(_searchQuery);
-            final matchesArea = _selectedArea == _allAreasOption ||
-                materia['area'] == _selectedArea;
-            return matchesSearch && matchesArea;
+            return nome.contains(_searchQuery);
           },
         )
         .toList();
@@ -93,8 +64,6 @@ class _QuestoesPageState extends ConsumerState<QuestoesPage> {
   @override
   Widget build(BuildContext context) {
     final colors = ref.colors;
-    final areaOptions = <String>[_allAreasOption, ..._areasCursos];
-
     return CupertinoPageScaffold(
       backgroundColor: colors.background,
       child: SafeArea(
@@ -108,65 +77,6 @@ class _QuestoesPageState extends ConsumerState<QuestoesPage> {
               backgroundColor: colors.surface,
               itemColor: colors.muted,
               style: TextStyle(color: colors.text),
-            ),
-            const SizedBox(height: 16),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    children: [
-                      for (final area in areaOptions)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: CupertinoButton(
-                            padding: EdgeInsets.zero,
-                            onPressed: () => _onAreaSelected(area),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 10,
-                              ),
-                              decoration: BoxDecoration(
-                                color: _selectedArea == area
-                                    ? colors.primary
-                                    : colors.surface,
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: _selectedArea == area
-                                      ? colors.primary
-                                      : colors.border.withValues(alpha: 0.4),
-                                ),
-                                boxShadow: _selectedArea == area
-                                    ? [
-                                        BoxShadow(
-                                          color: colors.primary
-                                              .withValues(alpha: 0.25),
-                                          blurRadius: 12,
-                                          offset: const Offset(0, 6),
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                              child: Text(
-                                area,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: _selectedArea == area
-                                      ? const Color(0xFFFFFFFF)
-                                      : colors.text,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
             ),
             const SizedBox(height: 16),
             if (_filteredMaterias.isEmpty)
