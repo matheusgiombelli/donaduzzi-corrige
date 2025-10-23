@@ -12,15 +12,16 @@ Ou pelo Docker:
 import asyncio
 import sys
 import os
+
+# Adicionar o diretório raiz ao path para imports funcionarem
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import async_session
 from app.models.UsuarioModel import Usuario, TipoUsuarioEnum
 from app.login import get_password_hash
-
-# Adicionar o diretório raiz ao path para imports funcionarem
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 async def create_initial_users(db: AsyncSession):
     """Cria usuários iniciais se não existirem"""
