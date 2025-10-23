@@ -2,6 +2,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'auth_middleware.dart';
+
 /// Provider para a base URL da API
 final baseUrlProvider = Provider<String>((ref) {
   return dotenv.get('BASE_URL', fallback: 'http://localhost:8000');
@@ -38,6 +40,9 @@ final dioClientProvider = Provider<Dio>((ref) {
     ),
   );
 
+  // IMPORTANTE: AuthInterceptor deve ser adicionado ANTES do ErrorInterceptor
+  // para que o token seja adicionado antes de qualquer tratamento de erro
+  dio.interceptors.add(ref.read(authInterceptorProvider));
   dio.interceptors.add(_ErrorInterceptor());
 
   return dio;
