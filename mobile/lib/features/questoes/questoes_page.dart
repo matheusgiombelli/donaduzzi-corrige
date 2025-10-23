@@ -16,21 +16,21 @@ class QuestoesPage extends ConsumerStatefulWidget {
 
 class _QuestoesPageState extends ConsumerState<QuestoesPage> {
   static const List<Map<String, dynamic>> _materias = [
-    {'nome': 'Calculo I', 'count': 24, 'area': 'TI'},
-    {'nome': 'Calculo II', 'count': 18, 'area': 'TI'},
-    {'nome': 'Algoritmos e Logica', 'count': 32, 'area': 'TI'},
-    {'nome': 'Banco de Dados', 'count': 14, 'area': 'TI'},
-    {'nome': 'Direito Constitucional', 'count': 9, 'area': 'Direito'},
-    {'nome': 'Farmacologia Clinica', 'count': 27, 'area': 'Farmácia'},
-    {'nome': 'Matematica Discreta', 'count': 16, 'area': 'TI'},
-    {'nome': 'Bioquimica Geral', 'count': 11, 'area': 'Eng. Bioprocessos'},
-    {'nome': 'Psicologia Organizacional', 'count': 7, 'area': 'Administração'},
-    {'nome': 'Anatomia Humana', 'count': 20, 'area': 'Saúde'},
-    {'nome': 'Fisiologia', 'count': 5, 'area': 'Saúde'},
-    {'nome': 'Microbiologia', 'count': 13, 'area': 'Farmácia'},
-    {'nome': 'Administracao Financeira', 'count': 8, 'area': 'Administração'},
-    {'nome': 'Estatistica Aplicada', 'count': 22, 'area': 'TI'},
-    {'nome': 'Gestao de Projetos', 'count': 10, 'area': 'Administração'},
+    {'nome': 'Calculo I', 'count': 24},
+    {'nome': 'Calculo II', 'count': 18},
+    {'nome': 'Algoritmos e Logica', 'count': 32},
+    {'nome': 'Banco de Dados', 'count': 14},
+    {'nome': 'Direito Constitucional', 'count': 9},
+    {'nome': 'Farmacologia Clinica', 'count': 27},
+    {'nome': 'Matematica Discreta', 'count': 16},
+    {'nome': 'Bioquimica Geral', 'count': 11},
+    {'nome': 'Psicologia Organizacional', 'count': 7},
+    {'nome': 'Anatomia Humana', 'count': 20},
+    {'nome': 'Fisiologia', 'count': 5},
+    {'nome': 'Microbiologia', 'count': 13},
+    {'nome': 'Administracao Financeira', 'count': 8},
+    {'nome': 'Estatistica Aplicada', 'count': 22},
+    {'nome': 'Gestao de Projetos', 'count': 10},
   ];
 
   String _searchQuery = '';
@@ -43,16 +43,14 @@ class _QuestoesPageState extends ConsumerState<QuestoesPage> {
 
   List<Map<String, dynamic>> get _filteredMaterias {
     if (_searchQuery.isEmpty) {
-      return List<Map<String, dynamic>>.from(_materias);
+      return _materias;
     }
 
     return _materias
-        .where(
-          (materia) {
-            final nome = (materia['nome'] as String).toLowerCase();
-            return nome.contains(_searchQuery);
-          },
-        )
+        .where((materia) {
+          final nome = (materia['nome'] as String).toLowerCase();
+          return nome.contains(_searchQuery);
+        })
         .toList();
   }
 
@@ -64,6 +62,7 @@ class _QuestoesPageState extends ConsumerState<QuestoesPage> {
   @override
   Widget build(BuildContext context) {
     final colors = ref.colors;
+
     return CupertinoPageScaffold(
       backgroundColor: colors.background,
       child: SafeArea(
@@ -104,7 +103,6 @@ class _QuestoesPageState extends ConsumerState<QuestoesPage> {
                 (materia) => MateriaCard(
                   titulo: materia['nome'] as String,
                   count: materia['count'] as int,
-                  area: materia['area'] as String,
                   onOpen: () {
                     final totalQuestoes = materia['count'] as int;
                     final sampleQuestoes =

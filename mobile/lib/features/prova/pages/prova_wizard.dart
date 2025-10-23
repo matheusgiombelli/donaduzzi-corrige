@@ -4,6 +4,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import 'package:donaduzzi_corrige/core/theme/theme_extensions.dart';
 import 'package:donaduzzi_corrige/core/widgets/scaffolds.dart';
+import '../../questoes/widgets/question_detail_modal.dart';
 import '../models/question.dart';
 import '../widgets/question_list_item.dart';
 import '../widgets/selector_modal.dart';
@@ -543,7 +544,7 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
                       final q = _selectedQuestions[i];
                       return QuestionListItem(
                         question: q,
-                        onTap: () => _showQuestionDetail(q),
+                        onTap: () => QuestionDetailModal.show(context, ref, q),
                         onEdit: () => _editQuestionAt(i),
                         onDelete: () => _removeQuestionAt(i),
                       );
@@ -682,55 +683,4 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
     );
   }
 
-  void _showQuestionDetail(Question q) {
-    final colors = ref.colors;
-
-    showCupertinoModalPopup<void>(
-      context: context,
-      builder: (modalContext) => AppPageScaffold(
-        title: q.title,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text(
-              q.statement,
-              style: TextStyle(color: colors.text),
-            ),
-            const SizedBox(height: 16),
-            if (q.type == QuestionType.mcq)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: q.alternatives.asMap().entries.map((e) {
-                  final idx = e.key;
-                  final txt = e.value;
-                  final isCorrect = q.correctIndex == idx;
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Row(
-                      children: [
-                        Icon(
-                          isCorrect
-                              ? PhosphorIconsFill.checkCircle
-                              : PhosphorIconsRegular.circle,
-                          color: isCorrect
-                              ? CupertinoColors.systemGreen
-                              : colors.muted,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            '${String.fromCharCode(65 + idx)}) $txt',
-                            style: TextStyle(color: colors.text),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }).toList(),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
 }

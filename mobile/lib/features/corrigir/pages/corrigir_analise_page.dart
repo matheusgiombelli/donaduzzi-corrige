@@ -5,21 +5,18 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import 'package:donaduzzi_corrige/core/theme/theme_extensions.dart';
 import 'package:donaduzzi_corrige/core/widgets/app_page_scaffold.dart';
-import '../models/scan_data.dart';
 import 'corrigir_resumo_page.dart';
 
 class CorrigirAnalisePage extends ConsumerWidget {
   final String provaId;
   final String disciplina;
   final List<String> detectedAnswers;
-  final GabaritoImage? gabaritoImage;
 
   const CorrigirAnalisePage({
     super.key,
     required this.provaId,
     required this.disciplina,
     required this.detectedAnswers,
-    this.gabaritoImage,
   });
 
   List<String> _mockGabarito(int n) {
@@ -122,56 +119,6 @@ class CorrigirAnalisePage extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 12),
-
-          // Imagem do gabarito capturado (se existir)
-          if (gabaritoImage != null) ...[
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: colors.text.withValues(alpha: 0.05),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        PhosphorIconsRegular.image,
-                        color: colors.primary,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Gabarito Capturado',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: colors.text,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.file(
-                      gabaritoImage!.imageFile,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
 
           // Estatísticas
           Row(

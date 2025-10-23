@@ -7,6 +7,7 @@ import '../../core/widgets/scaffolds.dart';
 import '../prova/models/question.dart';
 import '../prova/widgets/question_list_item.dart';
 import 'questoes_graficos_materia_page.dart';
+import 'widgets/question_detail_modal.dart';
 
 /// Detalhes das questoes de uma materia especifica.
 class VisualizarQuestoesMateriaPage extends ConsumerWidget {
@@ -21,65 +22,6 @@ class VisualizarQuestoesMateriaPage extends ConsumerWidget {
     this.questoesPorMateria = const {},
   });
 
-  void _showQuestionDetails(
-    BuildContext context,
-    WidgetRef ref,
-    Question question,
-  ) {
-    final colors = ref.colors;
-
-    showCupertinoModalPopup<void>(
-      context: context,
-      builder: (modalContext) => AppPageScaffold(
-        title: question.title,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text(
-              question.statement,
-              style: TextStyle(
-                color: colors.text,
-                fontSize: 15,
-              ),
-            ),
-            const SizedBox(height: 16),
-            if (question.type == QuestionType.mcq)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: question.alternatives.asMap().entries.map((entry) {
-                  final idx = entry.key;
-                  final text = entry.value;
-                  final isCorrect = question.correctIndex == idx;
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Row(
-                      children: [
-                        Icon(
-                          isCorrect
-                              ? PhosphorIconsFill.checkCircle
-                              : PhosphorIconsRegular.circle,
-                          color: isCorrect
-                              ? CupertinoColors.systemGreen
-                              : colors.muted,
-                          size: 22,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            '${String.fromCharCode(65 + idx)}) $text',
-                            style: TextStyle(color: colors.text),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }).toList(),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -160,7 +102,7 @@ class VisualizarQuestoesMateriaPage extends ConsumerWidget {
                 padding: const EdgeInsets.only(bottom: 12),
                 child: QuestionListItem(
                   question: question,
-                  onTap: () => _showQuestionDetails(context, ref, question),
+                  onTap: () => QuestionDetailModal.show(context, ref, question),
                   showPreview: true,
                 ),
               ),
