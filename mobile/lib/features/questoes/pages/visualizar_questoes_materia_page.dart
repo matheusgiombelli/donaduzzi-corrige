@@ -2,12 +2,12 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
-import '../../core/theme/theme_extensions.dart';
-import '../../core/widgets/scaffolds.dart';
-import '../prova/models/question.dart';
-import '../prova/widgets/question_list_item.dart';
+import 'package:donaduzzi_corrige/core/theme/theme_extensions.dart';
+import 'package:donaduzzi_corrige/core/widgets/scaffolds.dart';
+import 'package:donaduzzi_corrige/features/prova/models/question.dart';
+import 'package:donaduzzi_corrige/features/prova/widgets/question_list_item.dart';
+import 'package:donaduzzi_corrige/features/questoes/widgets/question_detail_modal.dart';
 import 'questoes_graficos_materia_page.dart';
-import 'widgets/question_detail_modal.dart';
 
 /// Detalhes das questoes de uma materia especifica.
 class VisualizarQuestoesMateriaPage extends ConsumerWidget {
