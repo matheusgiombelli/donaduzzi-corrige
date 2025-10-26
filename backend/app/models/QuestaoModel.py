@@ -1,6 +1,6 @@
 from app.database import Base
 import enum
-from sqlalchemy import Column, Integer, Text, String, Enum, text
+from sqlalchemy import Column, Integer, Text, String, Enum, ForeignKey, text
 
 class TipoQuestaoEnum(enum.Enum):
     multipla_escolha = "multipla_escolha"
@@ -18,6 +18,7 @@ class Questao(Base):
     titulo = Column(Text, nullable=False)
     enunciado = Column(Text, nullable=False)
     imagem_url = Column(String(500))
+    disciplina_id = Column(Integer, ForeignKey('disciplinas.id'), nullable=False)
 
     tipo_questao = Column(
         Enum(TipoQuestaoEnum),
@@ -25,7 +26,7 @@ class Questao(Base):
         default=TipoQuestaoEnum.multipla_escolha,
         server_default=text("'multipla_escolha'")
     )
-    
+
     nivel_peso = Column(
         Enum(NivelPesoEnum),
         nullable=False,

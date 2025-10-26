@@ -15,6 +15,7 @@ class QuestaoCreate(BaseModel):
     titulo: str
     enunciado: str
     imagem_url: Optional[str] = None
+    disciplina_id: int
     tipo_questao: TipoQuestaoEnum = TipoQuestaoEnum.multipla_escolha
     nivel_peso: NivelPesoEnum = NivelPesoEnum.baixo
 
@@ -23,6 +24,7 @@ class QuestaoResponse(BaseModel):
     titulo: str
     enunciado: str
     imagem_url: Optional[str] = None
+    disciplina_id: int
     tipo_questao: TipoQuestaoEnum
     nivel_peso: NivelPesoEnum
 
