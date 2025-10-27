@@ -1,6 +1,8 @@
-# This set will contain paths that require authentication.
-# Paths like "/login", "/docs", and "/openapi.json" should NOT be included here.
+# Este conjunto conterá os caminhos que exigem autenticação.
+# Caminhos como "/login", "/docs" e "/openapi.json" NÃO devem ser incluídos aqui.
 RESTRICTED_PATHS = set([
-    # Add paths that require authentication here, e.g., "/users", "/items/{item_id}"
-    ""
+    "/api/questoes",
+    "/api/questoes/{path_param}",
+    "/api/disciplinas",
+    "/api/disciplinas/{path_param}",
 ])
