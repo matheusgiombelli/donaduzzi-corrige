@@ -1,9 +1,9 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/theme_extensions.dart';
-import '../../core/widgets/scaffolds.dart';
-import 'widgets/simple_bar_chart.dart';
+import 'package:donaduzzi_corrige/core/theme/theme_extensions.dart';
+import 'package:donaduzzi_corrige/core/widgets/scaffolds.dart';
+import 'package:donaduzzi_corrige/features/questoes/widgets/simple_bar_chart.dart';
 
 /// Tela dedicada para visualizacao dos graficos de uma materia.
 class QuestoesGraficosMateriaPage extends ConsumerWidget {
