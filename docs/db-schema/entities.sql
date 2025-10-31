@@ -50,8 +50,11 @@ CREATE TABLE questao (
     titulo TEXT NOT NULL,
     enunciado TEXT NOT NULL,
     imagem_url VARCHAR(500),
+    disciplina_id INT NOT NULL,
     tipo_questao ENUM('multipla_escolha', 'dissertativa') NOT NULL DEFAULT 'multipla_escolha',
-    nivel_peso ENUM('baixo', 'medio', 'alto') NOT NULL DEFAULT 'baixo'
+    nivel_peso ENUM('baixo', 'medio', 'alto') NOT NULL DEFAULT 'baixo',
+
+    FOREIGN KEY (disciplina_id) REFERENCES disciplinas(id) ON DELETE CASCADE
 );
 
 -- Tabela de alternativas para questões de múltipla escolha

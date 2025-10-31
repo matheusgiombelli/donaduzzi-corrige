@@ -7,7 +7,7 @@ import 'package:donaduzzi_corrige/features/ajustes/pages/ajustes_page.dart';
 import 'package:donaduzzi_corrige/features/corrigir/pages/corrigir_page.dart';
 import 'package:donaduzzi_corrige/features/home/pages/home_page.dart';
 import 'package:donaduzzi_corrige/features/prova/pages/provas_page.dart';
-import 'package:donaduzzi_corrige/features/questoes/questoes_page.dart';
+import 'package:donaduzzi_corrige/features/questoes/pages/questoes_page.dart';
 
 /// Shell principal da aplicação após o login.
 ///

@@ -4,7 +4,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import 'package:donaduzzi_corrige/core/theme/theme_extensions.dart';
 import 'package:donaduzzi_corrige/core/widgets/scaffolds.dart';
-import '../models/question.dart';
+import 'package:donaduzzi_corrige/features/prova/models/question.dart';
 
 /// Página dedicada para criação de questões com design Apple-inspired
 class CreateQuestionPage extends ConsumerStatefulWidget {

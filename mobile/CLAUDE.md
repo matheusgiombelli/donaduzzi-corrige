@@ -328,6 +328,45 @@ The project enforces strict linting rules via `analysis_options.yaml`:
 - `avoid_positional_boolean_parameters: true` - Use named parameters for booleans
 - `public_member_api_docs: false` - Documentation not enforced
 
+### Import Style
+
+**CRITICAL**: Follow these import rules strictly:
+
+**1. Absolute imports for cross-directory/cross-feature files:**
+```dart
+// ✅ CORRECT - Use package imports for anything outside current directory
+import 'package:donaduzzi_corrige/core/theme/theme_extensions.dart';
+import 'package:donaduzzi_corrige/features/questoes/models/disciplina.dart';
+import 'package:donaduzzi_corrige/features/questoes/providers/questoes_provider.dart';
+```
+
+**2. Simple relative imports ONLY for files in the same directory:**
+```dart
+// ✅ CORRECT - Same directory, no path navigation
+import 'criar_disciplina_page.dart';
+import 'visualizar_questoes_disciplina_page.dart';
+```
+
+**3. NEVER use relative imports with directory navigation:**
+```dart
+// ❌ WRONG - Never use ../ for imports
+import '../../../core/theme/theme_extensions.dart';
+import '../models/disciplina.dart';
+import '../../providers/questoes_provider.dart';
+```
+
+**Summary:**
+- Same directory → Simple import (`arquivo.dart`)
+- Different directory → Absolute import (`package:donaduzzi_corrige/...`)
+- Never use `../` in imports
+
+**Why this pattern:**
+- Easier refactoring (moving files doesn't break cross-directory imports)
+- Better IDE support (autocomplete, navigation)
+- Clearer dependencies (explicit package structure)
+- Consistent across the entire codebase
+- No confusion with relative path depth (`../../../` vs `../../`)
+
 ## Important Notes
 
 1. **Cupertino Only**: This app uses iOS-style Cupertino widgets exclusively. Do not import or use Material widgets.

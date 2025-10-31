@@ -47,6 +47,7 @@ erDiagram
 
     questao {
         int id PK
+        int disciplina_id FK
         text titulo
         text enunciado
         varchar imagem_url
