@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.routers.HealthRoutes import health_router
+from app.routers.HealthRoute import health_router
 from app.login import login_router
 from app.routers.QuestaoRoute import router as questao_router
 from app.routers.DisciplinaRoute import router as disciplina_router

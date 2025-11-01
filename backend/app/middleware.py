@@ -3,7 +3,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.database import async_session
 from app.login import get_current_user
-from app.routers.AuthRoutes import RESTRICTED_PATHS
+from app.routers.AuthRoute import RESTRICTED_PATHS
 
 class AuthMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):

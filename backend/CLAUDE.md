@@ -55,8 +55,10 @@ pip freeze > requirements.txt
 ## Architecture
 
 ### Core Patterns
-- **MVC Architecture**: Models, Controllers, Routes separation
-- **Repository Pattern**: Data access layer abstraction
+- **Layered Architecture**: Routers → Services → Repository → Models
+  - **Routers**: HTTP endpoint definitions and request/response handling
+  - **Services**: Business logic layer
+  - **Repository**: Data access layer abstraction
 - **Dependency Injection**: FastAPI's Depends() for database sessions
 - **Async/Await**: Full async support throughout the application
 - **Middleware**: Custom authentication middleware
@@ -86,16 +88,22 @@ backend/
     ├── schemas/                 # Pydantic validation schemas
     │   ├── UsuarioSchema.py
     │   ├── TurmaSchema.py
+    │   ├── QuestaoSchema.py
+    │   ├── DisciplinaSchema.py
     │   └── ...
-    ├── controllers/             # Business logic layer
-    │   └── UserController.py
+    ├── services/                # Business logic layer
+    │   ├── UsuarioService.py
+    │   ├── QuestaoService.py
+    │   └── DisciplinaService.py
     ├── repository/              # Data access layer
     │   └── UserRepository.py
     └── routers/                 # API route definitions
         ├── __init__.py          # Main api_router aggregator (prefix="/api")
-        ├── AuthRoutes.py        # RESTRICTED_PATHS configuration
-        ├── HealthRoutes.py      # Health check endpoint
-        └── UsuarioRoute.py
+        ├── AuthRoute.py         # RESTRICTED_PATHS configuration
+        ├── HealthRoute.py       # Health check endpoint
+        ├── UsuarioRoute.py
+        ├── QuestaoRoute.py
+        └── DisciplinaRoute.py
 ```
 
 ## Database Layer
@@ -243,12 +251,12 @@ async def login(data: LoginRequestForm):
 ### Middleware (`app/middleware.py`)
 
 **AuthMiddleware** intercepts requests and validates JWT tokens:
-- Checks if route is in `RESTRICTED_PATHS` (from `app/routers/AuthRoutes.py`)
+- Checks if route is in `RESTRICTED_PATHS` (from `app/routers/AuthRoute.py`)
 - Extracts Bearer token from `Authorization` header
 - Validates token and loads user into `request.state.user`
 - Returns 401 if authentication fails
 
-**IMPORTANT**: Add protected routes to `RESTRICTED_PATHS` in `app/routers/AuthRoutes.py`:
+**IMPORTANT**: Add protected routes to `RESTRICTED_PATHS` in `app/routers/AuthRoute.py`:
 ```python
 RESTRICTED_PATHS = set([
     "/api/users",
@@ -282,10 +290,10 @@ Routes are organized in `app/routers/`:
 - **Authentication**: Handled in `app/login.py` with `login_router`
   - `POST /api/login` - Authenticate and get JWT token
 
-- **Health Check**: Handled in `app/routers/HealthRoutes.py`
+- **Health Check**: Handled in `app/routers/HealthRoute.py`
   - `GET /api/health` - Check database connection and API status
 
-- **Feature Routers**: Add new routers in `app/routers/`
+- **Feature Routers**: Add new routers in `app/routers/` (naming convention: singular)
   ```python
   from fastapi import APIRouter
 
@@ -394,6 +402,8 @@ raise HTTPException(
 
 ### Creating a New Feature
 
+Follow this step-by-step guide to add a new feature following the layered architecture:
+
 1. **Model** (`app/models/MyModel.py`):
    ```python
    from app.database import Base
@@ -434,28 +444,85 @@ raise HTTPException(
    ```python
    from app.repository import MyRepository
 
-   async def create_item(db, data):
-       # Business logic here
-       return await MyRepository.create(db, data)
-   ```
-
-5. **Router** (`app/routers/MyRoutes.py`):
+4. **Service** (`app/services/MyService.py`):
    ```python
-   from fastapi import APIRouter, HTTPException, status
-   from app.database import db_dependency
-   from app.schemas.MySchema import MyCreateSchema, MyResponseSchema
-   from app.controllers import MyController
+   from sqlalchemy import select
+   from sqlalchemy.ext.asyncio import AsyncSession
+   from app.models.MyModel import MyModel
+   from app.schemas.MySchema import MyCreateSchema
 
-   my_router = APIRouter(prefix="/my-feature", tags=["MyFeature"])
+   class MyService:
+       def __init__(self, db: AsyncSession):
+           self.db = db
 
-   @my_router.post("/", response_model=MyResponseSchema)
-   async def create(data: MyCreateSchema, db: db_dependency):
-       return await MyController.create_item(db, data)
+       async def get_by_id(self, id: int):
+           result = await self.db.execute(
+               select(MyModel).where(MyModel.id == id)
+           )
+           return result.scalar_one_or_none()
 
-   # Register in app/routers/__init__.py
+       async def create(self, data: MyCreateSchema):
+           # Business logic here
+           item = MyModel(**data.dict())
+           self.db.add(item)
+           await self.db.commit()
+           await self.db.refresh(item)
+           return item
    ```
 
-6. **Migration**:
+5. **Router** (`app/routers/MyRoute.py`) - Note: singular naming:
+   ```python
+   from fastapi import APIRouter, HTTPException, status, Depends
+   from app.database import db_dependency
+   from app.login import get_current_user
+   from app.models.UsuarioModel import Usuario
+   from app.schemas.MySchema import MyCreateSchema, MyResponseSchema
+   from app.services.MyService import MyService
+
+   router = APIRouter(prefix="/my-feature", tags=["MyFeature"])
+
+   @router.post("/", response_model=MyResponseSchema)
+   async def create(
+       data: MyCreateSchema,
+       db: db_dependency,
+       current_user: Usuario = Depends(get_current_user)
+   ):
+       service = MyService(db)
+       return await service.create(data)
+
+   @router.get("/{id}", response_model=MyResponseSchema)
+   async def get_by_id(
+       id: int,
+       db: db_dependency,
+       current_user: Usuario = Depends(get_current_user)
+   ):
+       service = MyService(db)
+       item = await service.get_by_id(id)
+       if not item:
+           raise HTTPException(
+               status_code=status.HTTP_404_NOT_FOUND,
+               detail=f"Item {id} not found"
+           )
+       return item
+   ```
+
+6. **Register Router** in `app/routers/__init__.py`:
+   ```python
+   from app.routers.MyRoute import router as my_router
+
+   api_router.include_router(my_router)
+   ```
+
+7. **Add Protected Routes** in `app/routers/AuthRoute.py` if needed:
+   ```python
+   RESTRICTED_PATHS = set([
+       "/api/my-feature",
+       "/api/my-feature/{path_param}",
+       # ... other paths
+   ])
+   ```
+
+8. **Migration**:
    ```bash
    alembic revision --autogenerate -m "Add MyModel table"
    alembic upgrade head
