@@ -1,5 +1,5 @@
 from sqlalchemy.future import select
-from app.models.usuario import Usuario
+from app.models.UsuarioModel import Usuario
 from app.database import async_session
 
 async def criar(usuario_dto):

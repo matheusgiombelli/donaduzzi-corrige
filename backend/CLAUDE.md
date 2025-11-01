@@ -96,8 +96,8 @@ backend/
     │   ├── QuestaoService.py
     │   └── DisciplinaService.py
     ├── repository/              # Data access layer
-    │   └── UserRepository.py
-    └── routers/                 # API route definitions
+    │   └── UsuarioRepository.py # (To be expanded)
+    └── routers/                 # API route definitions (naming: singular)
         ├── __init__.py          # Main api_router aggregator (prefix="/api")
         ├── AuthRoute.py         # RESTRICTED_PATHS configuration
         ├── HealthRoute.py       # Health check endpoint
@@ -390,9 +390,16 @@ raise HTTPException(
 
 - Use **snake_case** for Python variables, functions, and files
 - Use **PascalCase** for classes and Pydantic models
+- **File naming convention**: Use singular form (e.g., `QuestaoRoute.py`, `UsuarioService.py`, `UsuarioRepository.py`)
+- **Language convention**:
+  - **Domain entities**: Portuguese (e.g., `Usuario`, `Questao`, `Disciplina`, `Turma`, `Prova`, `Alternativa`, `Resposta`)
+  - **Technical terms**: English (e.g., `Model`, `Schema`, `Service`, `Repository`, `Route`)
+  - **Example**: `UsuarioModel.py`, `UsuarioSchema.py`, `UsuarioService.py`, `UsuarioRepository.py`, `UsuarioRoute.py`
+  - ❌ **Never mix**: `UserRepository.py` or `UsuarioModel.py` with `User` inside the class
 - Prefer **explicit imports** over wildcard imports
-- Keep business logic in **controllers**
-- Keep data access in **repository layer**
+- Keep **HTTP handling** in **routers** (endpoints, request/response)
+- Keep **business logic** in **services** layer
+- Keep **data access** in **repository layer**
 - Use **Pydantic schemas** for all API input/output
 - Follow **FastAPI best practices** for dependency injection
 - Write **async functions** for all I/O operations
@@ -430,19 +437,24 @@ Follow this step-by-step guide to add a new feature following the layered archit
            from_attributes = True
    ```
 
-3. **Repository** (`app/repository/MyRepository.py`):
+3. **Repository** (`app/repository/EntityRepository.py`) - Optional, for complex data access:
    ```python
    from sqlalchemy import select
-   from app.models.MyModel import MyModel
+   from app.models.EntityModel import Entity
 
    async def get_by_id(db, id: int):
-       result = await db.execute(select(MyModel).where(MyModel.id == id))
+       result = await db.execute(select(Entity).where(Entity.id == id))
        return result.scalar_one_or_none()
+
+   async def create(db, data):
+       item = Entity(**data.dict())
+       db.add(item)
+       await db.commit()
+       await db.refresh(item)
+       return item
    ```
 
-4. **Controller** (`app/controllers/MyController.py`):
-   ```python
-   from app.repository import MyRepository
+   **Note**: Replace `Entity` with your domain entity name in Portuguese (e.g., `Usuario`, `Questao`, etc.)
 
 4. **Service** (`app/services/MyService.py`):
    ```python
