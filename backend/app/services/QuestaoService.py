@@ -1,9 +1,11 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 from typing import Optional
 
 from app.models.QuestaoModel import Questao, TipoQuestaoEnum, NivelPesoEnum
 from app.models.DisciplinaModel import Disciplina
+from app.models.QuestaoAlternativasModel import QuestaoAlternativas
 from app.schemas.QuestaoSchema import QuestaoCreate
 
 
@@ -20,7 +22,7 @@ class QuestaoService:
         limit: int = 100
     ):
         """Lista questões com filtros opcionais."""
-        query = select(Questao)
+        query = select(Questao).options(selectinload(Questao.alternativas))
 
         if disciplina_id:
             query = query.where(Questao.disciplina_id == disciplina_id)
@@ -37,7 +39,9 @@ class QuestaoService:
     async def get_questao_by_id(self, questao_id: int):
         """Busca uma questão específica por ID."""
         result = await self.db.execute(
-            select(Questao).where(Questao.id == questao_id)
+            select(Questao)
+            .options(selectinload(Questao.alternativas))
+            .where(Questao.id == questao_id)
         )
         return result.scalar_one_or_none()
 
@@ -59,10 +63,24 @@ class QuestaoService:
             imagem_url=data.imagem_url,
             disciplina_id=data.disciplina_id,
             tipo_questao=data.tipo_questao,
-            nivel_peso=data.nivel_peso
+            nivel_peso=data.nivel_peso,
+            numero_linhas=data.numero_linhas
         )
 
         self.db.add(questao)
+        await self.db.flush()  # Obter o ID da questão sem comitar
+
+        # Criar alternativas se fornecidas
+        if data.alternativas:
+            for alt_data in data.alternativas:
+                alternativa = QuestaoAlternativas(
+                    questao_id=questao.id,
+                    texto=alt_data.texto,
+                    correta=alt_data.correta,
+                    ordem=alt_data.ordem
+                )
+                self.db.add(alternativa)
+
         await self.db.commit()
         await self.db.refresh(questao)
         return questao
