@@ -1,6 +1,7 @@
 from app.database import Base
 import enum
 from sqlalchemy import Column, Integer, Text, String, Enum, ForeignKey, text
+from sqlalchemy.orm import relationship
 
 class TipoQuestaoEnum(enum.Enum):
     multipla_escolha = "multipla_escolha"
@@ -33,3 +34,7 @@ class Questao(Base):
         default=NivelPesoEnum.baixo,
         server_default=text("'baixo'")
     )
+
+    numero_linhas = Column(Integer, nullable=True)
+
+    alternativas = relationship("QuestaoAlternativas", back_populates="questao", cascade="all, delete-orphan")

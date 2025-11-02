@@ -53,6 +53,7 @@ CREATE TABLE questao (
     disciplina_id INT NOT NULL,
     tipo_questao ENUM('multipla_escolha', 'dissertativa') NOT NULL DEFAULT 'multipla_escolha',
     nivel_peso ENUM('baixo', 'medio', 'alto') NOT NULL DEFAULT 'baixo',
+    numero_linhas INT NULL,  -- Número de linhas para questões dissertativas
 
     FOREIGN KEY (disciplina_id) REFERENCES disciplinas(id) ON DELETE CASCADE
 );
@@ -92,17 +93,31 @@ CREATE TABLE questoes_prova (
     CHECK ('ordem_questao > 0' IS NULL)
 );
 
--- Tabela para alternativas de questão objetiva
-CREATE TABLE alternativas_questao (
+-- Tabela para alternativas de uma questão(objetiva)
+CREATE TABLE questao_alternativas (
     id INT PRIMARY KEY AUTO_INCREMENT,
     questao_id INT NOT NULL,
-    alternativa_id INT NULL, -- null para questões dissertativas
+    texto TEXT NOT NULL,
+    correta BOOLEAN DEFAULT FALSE,
+    ordem TINYINT NOT NULL CHECK (ordem BETWEEN 1 AND 5),
+
+    FOREIGN KEY (questao_id) REFERENCES questao(id) ON DELETE CASCADE,
+
+    UNIQUE KEY uq_questao_alternativas_ordem (questao_id, ordem)
+);
+
+-- Tabela para alternativas de questão em prova específica
+-- (mantida para permitir personalização de alternativas por prova no futuro)
+CREATE TABLE alternativas_questao_prova (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    questao_prova_id INT NOT NULL,
+    alternativa_id INT NULL,
     correta BOOLEAN DEFAULT FALSE,
 
-    FOREIGN KEY (questao_id) REFERENCES questoes_prova(id) ON DELETE CASCADE,
+    FOREIGN KEY (questao_prova_id) REFERENCES questoes_prova(id) ON DELETE CASCADE,
     FOREIGN KEY (alternativa_id) REFERENCES alternativa(id),
 
-    UNIQUE KEY unique_alternativa_ordem (questao_id, alternativa_id)
+    UNIQUE KEY unique_alternativa_ordem (questao_prova_id, alternativa_id)
 );
 
 -- Tabela para respostas
