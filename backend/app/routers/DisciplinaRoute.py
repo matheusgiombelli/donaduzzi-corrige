@@ -3,7 +3,7 @@ from pydantic import BaseModel
 
 from app.database import db_dependency
 from app.login import get_current_user
-from app.models.UsuarioModel import Usuario
+from app.models.UsuarioModel import Usuario, TipoUsuarioEnum
 from app.schemas.DisciplinaSchema import DisciplinaResponse
 from app.services.DisciplinaService import DisciplinaService
 
@@ -32,7 +32,17 @@ async def create_disciplina(
     db: db_dependency,
     current_user: Usuario = Depends(get_current_user)
 ):
-    """Cria uma nova disciplina vinculada ao usuário logado."""
+    """Cria uma nova disciplina vinculada ao usuário logado.
+
+    PERMISSÃO: Apenas coordenadores podem criar disciplinas.
+    """
+    # Verificar se o usuário é coordenador
+    if current_user.tipo_usuario != TipoUsuarioEnum.coordenador:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Apenas coordenadores podem criar disciplinas"
+        )
+
     service = DisciplinaService(db)
     disciplina = await service.create_disciplina(
         nome=data.nome,
