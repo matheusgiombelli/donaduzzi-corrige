@@ -2,8 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:donaduzzi_corrige/features/questoes/models/disciplina.dart';
 import 'package:donaduzzi_corrige/features/questoes/models/questao.dart';
+import 'package:donaduzzi_corrige/features/questoes/models/turma.dart';
 import 'package:donaduzzi_corrige/features/questoes/services/disciplina_service.dart';
 import 'package:donaduzzi_corrige/features/questoes/services/questao_service.dart';
+import 'package:donaduzzi_corrige/features/questoes/services/turma_service.dart';
 
 /// Provider para lista de disciplinas do usuário logado.
 ///
@@ -63,4 +65,31 @@ final todasQuestoesProvider =
     FutureProvider.autoDispose<List<Questao>>((ref) async {
   final service = ref.watch(questaoServiceProvider);
   return service.getQuestoes();
+});
+
+/// Provider para buscar questões por disciplina específica.
+///
+/// Recebe o ID da disciplina como parâmetro.
+final questoesPorDisciplinaProvider =
+    FutureProvider.autoDispose.family<List<Questao>, int>((ref, disciplinaId) async {
+  final service = ref.watch(questaoServiceProvider);
+  return service.getQuestoes(disciplinaId: disciplinaId);
+});
+
+/// Provider para buscar todas as turmas do usuário logado.
+///
+/// Refresh inteligente: invalidar este provider atualiza as turmas.
+final turmasProvider =
+    FutureProvider.autoDispose<List<Turma>>((ref) async {
+  final service = ref.watch(turmaServiceProvider);
+  return service.getTurmas();
+});
+
+/// Provider para buscar turmas por disciplina específica.
+///
+/// Recebe o ID da disciplina como parâmetro.
+final turmasPorDisciplinaProvider =
+    FutureProvider.autoDispose.family<List<Turma>, int>((ref, disciplinaId) async {
+  final service = ref.watch(turmaServiceProvider);
+  return service.getTurmasPorDisciplina(disciplinaId);
 });
