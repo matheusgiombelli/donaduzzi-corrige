@@ -144,6 +144,8 @@ class QuestaoService {
   /// - [tipoQuestao]: Tipo (multipla_escolha ou dissertativa)
   /// - [nivelPeso]: Peso (baixo, medio ou alto)
   /// - [imagemUrl]: URL da imagem (opcional)
+  /// - [numeroLinhas]: Número de linhas para questões dissertativas (opcional)
+  /// - [alternativas]: Lista de alternativas (obrigatório para múltipla escolha)
   Future<Questao> createQuestao({
     required String titulo,
     required String enunciado,
@@ -151,6 +153,8 @@ class QuestaoService {
     TipoQuestao tipoQuestao = TipoQuestao.multiplaEscolha,
     NivelPeso nivelPeso = NivelPeso.baixo,
     String? imagemUrl,
+    int? numeroLinhas,
+    List<Map<String, dynamic>>? alternativas,
   }) async {
     try {
       final data = {
@@ -160,6 +164,8 @@ class QuestaoService {
         'tipo_questao': tipoQuestao.value,
         'nivel_peso': nivelPeso.value,
         if (imagemUrl != null) 'imagem_url': imagemUrl,
+        if (numeroLinhas != null) 'numero_linhas': numeroLinhas,
+        if (alternativas != null) 'alternativas': alternativas,
       };
 
       final response = await _dio.post('/api/questoes', data: data);
