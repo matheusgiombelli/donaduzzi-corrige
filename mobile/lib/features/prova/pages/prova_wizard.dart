@@ -4,14 +4,19 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import 'package:donaduzzi_corrige/core/theme/theme_extensions.dart';
 import 'package:donaduzzi_corrige/core/widgets/scaffolds.dart';
-import '../../questoes/widgets/question_detail_modal.dart';
-import '../models/question.dart';
-import '../widgets/question_list_item.dart';
-import '../widgets/selector_modal.dart';
-import 'create_question_page.dart';
-import 'import_questions_page.dart';
+import 'package:donaduzzi_corrige/features/questoes/models/questao.dart';
+import 'package:donaduzzi_corrige/features/questoes/models/disciplina.dart';
+import 'package:donaduzzi_corrige/features/questoes/models/turma.dart';
+import 'package:donaduzzi_corrige/features/questoes/providers/questoes_provider.dart';
+import 'package:donaduzzi_corrige/features/questoes/widgets/question_detail_modal.dart';
+import 'package:donaduzzi_corrige/features/questoes/pages/criar_questao_page.dart';
+import 'package:donaduzzi_corrige/features/prova/widgets/questao_list_item.dart';
+import 'package:donaduzzi_corrige/features/prova/widgets/selector_modal.dart';
+import 'package:donaduzzi_corrige/features/prova/pages/importar_questoes_page.dart';
 
-/// Wizard para criar uma prova (processo de 3 etapas)
+/// Wizard para criar uma prova (processo de 3 etapas).
+///
+/// Permite configurar informações da prova, selecionar questões e pré-visualizar.
 class ProvaWizardPage extends ConsumerStatefulWidget {
   const ProvaWizardPage({super.key});
 
@@ -22,47 +27,15 @@ class ProvaWizardPage extends ConsumerStatefulWidget {
 class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
   int _step = 0;
 
-  // mock de disciplinas/turmas
-  final List<String> _disciplinas = ['Matéria A', 'Matéria B', 'Matéria C'];
-  final Map<String, List<String>> _turmasPorDisc = {
-    'Matéria A': ['Turma 1', 'Turma 2'],
-    'Matéria B': ['Turma 1'],
-    'Matéria C': ['Turma A', 'Turma B', 'Turma C'],
-  };
-
-  // controllers / valores do formulário (step 0)
-  String? _selectedDisciplina;
-  String? _selectedTurma;
+  // Controllers / valores do formulário (step 0)
+  Disciplina? _selectedDisciplina;
+  Turma? _selectedTurma;
   DateTime _selectedDate = DateTime.now();
 
-  // step 1: lista de questões selecionadas
-  final List<Question> _selectedQuestions = [];
+  // Step 1: lista de questões selecionadas
+  final List<Questao> _selectedQuestions = [];
 
-  // mock banco de questões para import
-  final List<Question> _mockBanco = [
-    Question(
-      title: 'Questão: ligar o PC',
-      statement:
-          'Para ligar um computador corretamente, qual ação é necessária?',
-      type: QuestionType.mcq,
-      alternatives: [
-        'Ligar a tomada',
-        'Verificar chaves',
-        'Ligar monitor',
-        'Apertar botão',
-      ],
-      correctIndex: 1,
-      weight: Weight.medium,
-    ),
-    Question(
-      title: 'Questão dissertativa sobre SO',
-      statement: 'Explique o papel do sistema operacional em um computador.',
-      type: QuestionType.discursive,
-      weight: Weight.high,
-    ),
-  ];
-
-  // validação simples do step 0
+  // Validação simples do step 0
   bool get _step1Valid => _selectedDisciplina != null && _selectedTurma != null;
 
   void _next() {
@@ -92,33 +65,49 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
     );
   }
 
-  // adicionar questão (criada manualmente) - navega para página dedicada
+  /// Adiciona questão criada manualmente via formulário unificado.
   void _openCreateQuestionModal() async {
-    final question = await Navigator.of(context).push<Question>(
-      CupertinoPageRoute(
-        builder: (_) => const CreateQuestionPage(),
-      ),
-    );
-    if (question != null) {
-      setState(() => _selectedQuestions.add(question));
+    if (_selectedDisciplina == null) {
+      _showMessage('Selecione uma disciplina primeiro.');
+      return;
     }
-  }
 
-  // importar questões do mock banco - navega para página dedicada
-  void _openImportModal() async {
-    final questions = await Navigator.of(context).push<List<Question>>(
+    // Navega para o formulário unificado de criar questão
+    final questao = await Navigator.of(context).push<Questao>(
       CupertinoPageRoute(
-        builder: (_) => ImportQuestionsPage(
-          availableQuestions: _mockBanco,
+        builder: (_) => CriarQuestaoPage(
+          disciplina: _selectedDisciplina,
+          onSuccess: (questao) => questao, // Retorna a questão criada
         ),
       ),
     );
+
+    if (questao != null) {
+      setState(() => _selectedQuestions.add(questao));
+    }
+  }
+
+  /// Importa questões existentes do banco de dados.
+  void _openImportModal() async {
+    if (_selectedDisciplina == null) {
+      _showMessage('Selecione uma disciplina primeiro.');
+      return;
+    }
+
+    final questions = await Navigator.of(context).push<List<Questao>>(
+      CupertinoPageRoute(
+        builder: (_) => ImportarQuestoesPage(
+          disciplina: _selectedDisciplina,
+        ),
+      ),
+    );
+
     if (questions != null && questions.isNotEmpty) {
       setState(() => _selectedQuestions.addAll(questions));
     }
   }
 
-  // salva a prova e retorna para a tela principal
+  /// Salva a prova e retorna para a tela principal.
   Future<void> _saveProva() async {
     _showMessage(
       'Prova salva com sucesso! Ela estará disponível em "Minhas Provas".',
@@ -130,34 +119,25 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
     }
   }
 
-  // remover questão
+  /// Remove questão da lista.
   void _removeQuestionAt(int index) {
     setState(() => _selectedQuestions.removeAt(index));
   }
 
+  /// Edita questão existente (TODO: implementar quando houver endpoint de update).
   Future<void> _editQuestionAt(int index) async {
-    final existing = _selectedQuestions[index];
-    final updated = await Navigator.of(context).push<Question>(
-      CupertinoPageRoute(
-        builder: (_) => CreateQuestionPage(
-          initialQuestion: existing,
-        ),
-      ),
+    _showMessage(
+      'Edição de questões será implementada em breve.\nUse a aba "Questões" para editar.',
     );
-    if (updated != null) {
-      setState(() => _selectedQuestions[index] = updated);
-    }
   }
 
   @override
   void initState() {
     super.initState();
-    // valores iniciais
-    _selectedDisciplina = _disciplinas.first;
-    _selectedTurma = _turmasPorDisc[_selectedDisciplina!]!.first;
+    // Valores iniciais serão definidos quando disciplinas carregarem
   }
 
-  // helper genérico que abre modal de seleção com busca
+  /// Helper genérico que abre modal de seleção com busca.
   Future<T?> _showSelectorModal<T>({
     required String title,
     required List<T> items,
@@ -187,7 +167,7 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
       showBackButton: true,
       child: Column(
         children: [
-          // indicador de passos simples (sem Material CircleAvatar)
+          // Indicador de passos
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(
@@ -196,7 +176,7 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
                 return Expanded(
                   child: Column(
                     children: [
-                      // Círculo customizado (substitui CircleAvatar)
+                      // Círculo customizado
                       Container(
                         width: 28,
                         height: 28,
@@ -247,7 +227,7 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
             ),
           ),
 
-          // botões prev/next na base
+          // Botões prev/next na base
           Padding(
             padding: const EdgeInsets.all(12.0),
             child: Row(
@@ -281,170 +261,262 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
     );
   }
 
-  // STEP 0: Formulário básico
+  /// STEP 0: Formulário básico.
   Widget _buildStep1() {
     final colors = ref.colors;
+    final disciplinasAsync = ref.watch(disciplinasProvider);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: ListView(
-        children: [
-          const SizedBox(height: 8),
-          Text(
-            'Informações da Prova',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: colors.text,
-            ),
+      child: disciplinasAsync.when(
+        loading: () => const Center(child: CupertinoActivityIndicator()),
+        error: (error, stack) => Center(
+          child: Text(
+            'Erro ao carregar disciplinas',
+            style: TextStyle(color: colors.error),
           ),
-          const SizedBox(height: 12),
+        ),
+        data: (disciplinas) {
+          // Inicializar disciplina selecionada se ainda não foi
+          if (_selectedDisciplina == null && disciplinas.isNotEmpty) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              setState(() {
+                _selectedDisciplina = disciplinas.first;
+                // Turma será selecionada quando as turmas carregarem
+              });
+            });
+          }
 
-          // disciplina
-          Text(
-            'Disciplina',
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: colors.text,
-            ),
-          ),
-          const SizedBox(height: 8),
-          _buildSelectorField(
-            label: 'Disciplina',
-            display: _selectedDisciplina ?? 'Selecione a disciplina',
-            onTap: () async {
-              final escolha = await _showSelectorModal<String>(
-                title: 'Selecionar Disciplina',
-                items: _disciplinas,
-                itemLabel: (s) => s,
-                initial: _selectedDisciplina,
-              );
-              if (escolha != null) {
-                setState(() {
-                  _selectedDisciplina = escolha;
-                  // atualiza turmas disponíveis
-                  final turmas = _turmasPorDisc[escolha] ?? [];
-                  _selectedTurma = turmas.isNotEmpty ? turmas.first : null;
-                });
-              }
-            },
-          ),
+          return ListView(
+            children: [
+              const SizedBox(height: 8),
+              Text(
+                'Informações da Prova',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: colors.text,
+                ),
+              ),
+              const SizedBox(height: 12),
 
-          const SizedBox(height: 12),
-          Text(
-            'Turma',
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: colors.text,
-            ),
-          ),
-          const SizedBox(height: 8),
+              // Disciplina
+              Text(
+                'Disciplina',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: colors.text,
+                ),
+              ),
+              const SizedBox(height: 8),
+              _buildSelectorField(
+                label: 'Disciplina',
+                display: _selectedDisciplina?.nome ?? 'Selecione a disciplina',
+                onTap: () async {
+                  final escolha = await _showSelectorModal<Disciplina>(
+                    title: 'Selecionar Disciplina',
+                    items: disciplinas,
+                    itemLabel: (d) => d.nome,
+                    initial: _selectedDisciplina,
+                  );
+                  if (escolha != null) {
+                    setState(() {
+                      _selectedDisciplina = escolha;
+                      // Limpa turma selecionada ao mudar disciplina
+                      _selectedTurma = null;
+                    });
+                  }
+                },
+              ),
 
-          // turma
-          _buildSelectorField(
-            label: 'Turma',
-            display: _selectedTurma ?? 'Selecione a turma',
-            onTap: () async {
-              final available = _selectedDisciplina != null
-                  ? (_turmasPorDisc[_selectedDisciplina!] ?? [])
-                  : <String>[];
-              final escolha = await _showSelectorModal<String>(
-                title: 'Selecionar Turma',
-                items: available,
-                itemLabel: (s) => s,
-                initial: _selectedTurma,
-              );
-              if (escolha != null) {
-                setState(() => _selectedTurma = escolha);
-              }
-            },
-          ),
+              const SizedBox(height: 12),
+              Text(
+                'Turma',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: colors.text,
+                ),
+              ),
+              const SizedBox(height: 8),
 
-          const SizedBox(height: 12),
-          Text(
-            'Data da prova',
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: colors.text,
-            ),
-          ),
-          const SizedBox(height: 8),
+              // Turma (busca do backend)
+              _buildTurmaSelector(),
 
-          // date picker
-          CupertinoButton(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            color: colors.surface,
-            onPressed: () {
-              showCupertinoModalPopup<void>(
-                context: context,
-                builder: (modalContext) {
-                  final tempDate = [_selectedDate];
-                  return Container(
-                    height: 320,
-                    color: colors.background,
-                    child: SafeArea(
-                      top: false,
-                      child: Column(
-                        children: [
-                          // barra com cancelar / ok
-                          SizedBox(
-                            height: 44,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                CupertinoButton(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                  ),
-                                  child: const Text('Cancelar'),
-                                  onPressed: () => Navigator.of(modalContext).pop(),
+              const SizedBox(height: 12),
+              Text(
+                'Data da prova',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: colors.text,
+                ),
+              ),
+              const SizedBox(height: 8),
+
+              // Date picker
+              CupertinoButton(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                color: colors.surface,
+                onPressed: () {
+                  showCupertinoModalPopup<void>(
+                    context: context,
+                    builder: (modalContext) {
+                      final tempDate = [_selectedDate];
+                      return Container(
+                        height: 320,
+                        color: colors.background,
+                        child: SafeArea(
+                          top: false,
+                          child: Column(
+                            children: [
+                              // Barra com cancelar / ok
+                              SizedBox(
+                                height: 44,
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    CupertinoButton(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                      ),
+                                      child: const Text('Cancelar'),
+                                      onPressed: () => Navigator.of(modalContext).pop(),
+                                    ),
+                                    CupertinoButton(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                      ),
+                                      child: const Text('OK'),
+                                      onPressed: () {
+                                        setState(() => _selectedDate = tempDate[0]);
+                                        Navigator.of(modalContext).pop();
+                                      },
+                                    ),
+                                  ],
                                 ),
-                                CupertinoButton(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                  ),
-                                  child: const Text('OK'),
-                                  onPressed: () {
-                                    setState(() => _selectedDate = tempDate[0]);
-                                    Navigator.of(modalContext).pop();
+                              ),
+                              // Divider
+                              Container(
+                                height: 0.5,
+                                color: colors.border,
+                              ),
+                              // Date picker
+                              Expanded(
+                                child: CupertinoDatePicker(
+                                  mode: CupertinoDatePickerMode.date,
+                                  initialDateTime: _selectedDate,
+                                  onDateTimeChanged: (dt) {
+                                    tempDate[0] = dt;
                                   },
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
-                          // Divider substituto (linha fina)
-                          Container(
-                            height: 0.5,
-                            color: colors.border,
-                          ),
-                          // date picker
-                          Expanded(
-                            child: CupertinoDatePicker(
-                              mode: CupertinoDatePickerMode.date,
-                              initialDateTime: _selectedDate,
-                              onDateTimeChanged: (dt) {
-                                tempDate[0] = dt;
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                        ),
+                      );
+                    },
                   );
                 },
+                child: Text(
+                  '${_selectedDate.day.toString().padLeft(2, '0')}-${_selectedDate.month.toString().padLeft(2, '0')}-${_selectedDate.year}',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: colors.text,
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  /// Widget que busca e exibe turmas da disciplina selecionada.
+  Widget _buildTurmaSelector() {
+    final colors = ref.colors;
+
+    if (_selectedDisciplina == null) {
+      return _buildSelectorField(
+        label: 'Turma',
+        display: 'Selecione uma disciplina primeiro',
+        onTap: () {},
+      );
+    }
+
+    final turmasAsync = ref.watch(turmasPorDisciplinaProvider(_selectedDisciplina!.id));
+
+    return turmasAsync.when(
+      loading: () => Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: colors.primary.withValues(alpha: 0.18)),
+        ),
+        child: const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CupertinoActivityIndicator(),
+            SizedBox(width: 12),
+            Text('Carregando turmas...'),
+          ],
+        ),
+      ),
+      error: (error, stack) => Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: colors.error.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: colors.error.withValues(alpha: 0.3)),
+        ),
+        child: Text(
+          'Erro ao carregar turmas',
+          style: TextStyle(color: colors.error),
+        ),
+      ),
+      data: (turmas) {
+        if (turmas.isEmpty) {
+          return _buildSelectorField(
+            label: 'Turma',
+            display: 'Nenhuma turma disponível',
+            onTap: () {
+              _showMessage(
+                'Não há turmas cadastradas para esta disciplina.\n'
+                'Crie turmas primeiro no sistema.',
               );
             },
-            child: Text(
-              '${_selectedDate.day.toString().padLeft(2, '0')}-${_selectedDate.month.toString().padLeft(2, '0')}-${_selectedDate.year}',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: colors.text,
-              ),
-            ),
-          ),
-        ],
-      ),
+          );
+        }
+
+        // Auto-selecionar primeira turma se ainda não há seleção
+        if (_selectedTurma == null ||
+            !turmas.any((t) => t.id == _selectedTurma!.id)) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              setState(() {
+                _selectedTurma = turmas.first;
+              });
+            }
+          });
+        }
+
+        return _buildSelectorField(
+          label: 'Turma',
+          display: _selectedTurma?.descricao ?? 'Selecione a turma',
+          onTap: () async {
+            final escolha = await _showSelectorModal<Turma>(
+              title: 'Selecionar Turma',
+              items: turmas,
+              itemLabel: (t) => t.descricao,
+              initial: _selectedTurma,
+            );
+            if (escolha != null) {
+              setState(() => _selectedTurma = escolha);
+            }
+          },
+        );
+      },
     );
   }
 
@@ -463,7 +535,7 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
         decoration: BoxDecoration(
           color: colors.surface,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: colors.primary.withOpacity(0.18)),
+          border: Border.all(color: colors.primary.withValues(alpha: 0.18)),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -485,7 +557,7 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
     );
   }
 
-  // STEP 1: Selecionar/editar questões
+  /// STEP 1: Selecionar/editar questões.
   Widget _buildStep2() {
     final colors = ref.colors;
 
@@ -503,7 +575,7 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
             ),
           ),
           const SizedBox(height: 10),
-          // ações
+          // Ações
           Row(
             children: [
               Expanded(
@@ -542,8 +614,8 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
                     separatorBuilder: (_, __) => const SizedBox(height: 12),
                     itemBuilder: (_, i) {
                       final q = _selectedQuestions[i];
-                      return QuestionListItem(
-                        question: q,
+                      return QuestaoListItem(
+                        questao: q,
                         onTap: () => QuestionDetailModal.show(context, ref, q),
                         onEdit: () => _editQuestionAt(i),
                         onDelete: () => _removeQuestionAt(i),
@@ -556,11 +628,11 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
     );
   }
 
-  // STEP 2: Visualizar (preview)
+  /// STEP 2: Visualizar (preview).
   Widget _buildStep3() {
     final colors = ref.colors;
-    final disciplina = _selectedDisciplina ?? '—';
-    final turma = _selectedTurma ?? '—';
+    final disciplina = _selectedDisciplina?.nome ?? '—';
+    final turma = _selectedTurma?.descricao ?? '—';
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -682,5 +754,4 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
       ),
     );
   }
-
 }
