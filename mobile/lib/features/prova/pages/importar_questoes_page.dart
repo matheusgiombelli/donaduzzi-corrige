@@ -4,55 +4,39 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import 'package:donaduzzi_corrige/core/theme/theme_extensions.dart';
 import 'package:donaduzzi_corrige/core/widgets/scaffolds.dart';
-import '../models/question.dart';
+import 'package:donaduzzi_corrige/features/questoes/models/questao.dart';
+import 'package:donaduzzi_corrige/features/questoes/models/disciplina.dart';
+import 'package:donaduzzi_corrige/features/questoes/providers/questoes_provider.dart';
 
-/// Página dedicada para importação de questões do banco de dados
-class ImportQuestionsPage extends ConsumerStatefulWidget {
-  final List<Question> availableQuestions;
+/// Página dedicada para importação de questões do banco de dados.
+///
+/// Permite buscar e selecionar questões existentes de uma disciplina
+/// para adicionar à prova.
+class ImportarQuestoesPage extends ConsumerStatefulWidget {
+  final Disciplina? disciplina;
 
-  const ImportQuestionsPage({
+  const ImportarQuestoesPage({
     super.key,
-    required this.availableQuestions,
+    this.disciplina,
   });
 
   @override
-  ConsumerState<ImportQuestionsPage> createState() => _ImportQuestionsPageState();
+  ConsumerState<ImportarQuestoesPage> createState() => _ImportarQuestoesPageState();
 }
 
-class _ImportQuestionsPageState extends ConsumerState<ImportQuestionsPage> {
-  late List<Question> _filteredQuestions;
-  final List<Question> _selectedQuestions = [];
+class _ImportarQuestoesPageState extends ConsumerState<ImportarQuestoesPage> {
+  final List<Questao> _selectedQuestions = [];
   String _searchQuery = '';
-
-  @override
-  void initState() {
-    super.initState();
-    _filteredQuestions = widget.availableQuestions;
-  }
 
   void _onSearchChanged(String query) {
     setState(() {
       _searchQuery = query.toLowerCase();
-      _filteredQuestions = widget.availableQuestions
-          .where((q) =>
-              q.title.toLowerCase().contains(_searchQuery) ||
-              q.statement.toLowerCase().contains(_searchQuery))
-          .toList();
     });
   }
 
-  void _addQuestion(Question question) {
+  void _addQuestion(Questao questao) {
     setState(() {
-      // Cria uma cópia da questão para evitar referência ao mesmo objeto
-      final copiedQuestion = Question(
-        title: question.title,
-        statement: question.statement,
-        type: question.type,
-        alternatives: List<String>.from(question.alternatives),
-        correctIndex: question.correctIndex,
-        weight: question.weight,
-      );
-      _selectedQuestions.add(copiedQuestion);
+      _selectedQuestions.add(questao);
     });
 
     // Feedback visual
@@ -83,6 +67,16 @@ class _ImportQuestionsPageState extends ConsumerState<ImportQuestionsPage> {
     });
   }
 
+  void _removeQuestion(Questao questao) {
+    setState(() {
+      _selectedQuestions.removeWhere((q) => q.id == questao.id);
+    });
+  }
+
+  bool _isSelected(Questao questao) {
+    return _selectedQuestions.any((q) => q.id == questao.id);
+  }
+
   void _finishImport() {
     if (_selectedQuestions.isEmpty) {
       showCupertinoDialog<void>(
@@ -106,6 +100,11 @@ class _ImportQuestionsPageState extends ConsumerState<ImportQuestionsPage> {
   @override
   Widget build(BuildContext context) {
     final colors = ref.colors;
+
+    // Buscar questões da disciplina (ou todas se não houver disciplina)
+    final questoesAsync = widget.disciplina != null
+        ? ref.watch(questoesPorDisciplinaProvider(widget.disciplina!.id))
+        : ref.watch(todasQuestoesProvider);
 
     return AppPageScaffold(
       title: 'Importar Questões',
@@ -174,8 +173,55 @@ class _ImportQuestionsPageState extends ConsumerState<ImportQuestionsPage> {
 
           // Lista de questões disponíveis
           Expanded(
-            child: _filteredQuestions.isEmpty
-                ? Center(
+            child: questoesAsync.when(
+              loading: () => const Center(
+                child: CupertinoActivityIndicator(),
+              ),
+              error: (error, stack) => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        PhosphorIconsRegular.warning,
+                        size: 64,
+                        color: colors.error,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Erro ao carregar questões',
+                        style: TextStyle(
+                          color: colors.text,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        error.toString(),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: colors.muted,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              data: (questoes) {
+                // Filtrar questões por busca
+                final filteredQuestions = _searchQuery.isEmpty
+                    ? questoes
+                    : questoes
+                        .where((q) =>
+                            q.titulo.toLowerCase().contains(_searchQuery) ||
+                            q.enunciado.toLowerCase().contains(_searchQuery))
+                        .toList();
+
+                if (filteredQuestions.isEmpty) {
+                  return Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -196,19 +242,27 @@ class _ImportQuestionsPageState extends ConsumerState<ImportQuestionsPage> {
                         ),
                       ],
                     ),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: _filteredQuestions.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      final question = _filteredQuestions[index];
-                      return _QuestionImportItem(
-                        question: question,
-                        onAdd: () => _addQuestion(question),
-                      );
-                    },
-                  ),
+                  );
+                }
+
+                return ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: filteredQuestions.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 12),
+                  itemBuilder: (context, index) {
+                    final questao = filteredQuestions[index];
+                    final isSelected = _isSelected(questao);
+
+                    return _QuestaoImportItem(
+                      questao: questao,
+                      isSelected: isSelected,
+                      onAdd: () => _addQuestion(questao),
+                      onRemove: () => _removeQuestion(questao),
+                    );
+                  },
+                );
+              },
+            ),
           ),
         ],
       ),
@@ -216,14 +270,18 @@ class _ImportQuestionsPageState extends ConsumerState<ImportQuestionsPage> {
   }
 }
 
-/// Widget customizado para exibir questão com botão de adicionar
-class _QuestionImportItem extends ConsumerWidget {
-  final Question question;
+/// Widget customizado para exibir questão com botão de adicionar/remover.
+class _QuestaoImportItem extends ConsumerWidget {
+  final Questao questao;
+  final bool isSelected;
   final VoidCallback onAdd;
+  final VoidCallback onRemove;
 
-  const _QuestionImportItem({
-    required this.question,
+  const _QuestaoImportItem({
+    required this.questao,
+    required this.isSelected,
     required this.onAdd,
+    required this.onRemove,
   });
 
   @override
@@ -232,11 +290,15 @@ class _QuestionImportItem extends ConsumerWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: colors.surface,
+        color: isSelected
+            ? colors.primary.withOpacity(0.08)
+            : colors.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: colors.border.withOpacity(0.5),
-          width: 1,
+          color: isSelected
+              ? colors.primary.withOpacity(0.5)
+              : colors.border.withOpacity(0.5),
+          width: isSelected ? 2 : 1,
         ),
         boxShadow: [
           BoxShadow(
@@ -261,7 +323,7 @@ class _QuestionImportItem extends ConsumerWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    question.title,
+                    questao.titulo,
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
@@ -272,10 +334,14 @@ class _QuestionImportItem extends ConsumerWidget {
                 CupertinoButton(
                   padding: const EdgeInsets.all(4),
                   minSize: 0,
-                  onPressed: onAdd,
+                  onPressed: isSelected ? onRemove : onAdd,
                   child: Icon(
-                    PhosphorIconsFill.plusCircle,
-                    color: colors.primary,
+                    isSelected
+                        ? PhosphorIconsFill.checkCircle
+                        : PhosphorIconsFill.plusCircle,
+                    color: isSelected
+                        ? CupertinoColors.systemGreen
+                        : colors.primary,
                     size: 28,
                   ),
                 ),
@@ -283,7 +349,7 @@ class _QuestionImportItem extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              '${question.typeLabel()} • Peso: ${question.weightLabel()}',
+              '${questao.tipoLabel} • Peso: ${questao.pesoLabel}',
               style: TextStyle(
                 fontSize: 14,
                 color: colors.muted,
@@ -292,9 +358,9 @@ class _QuestionImportItem extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              question.statement.length > 120
-                  ? '${question.statement.substring(0, 120)}...'
-                  : question.statement,
+              questao.enunciado.length > 120
+                  ? '${questao.enunciado.substring(0, 120)}...'
+                  : questao.enunciado,
               style: TextStyle(
                 fontSize: 14,
                 color: colors.text.withOpacity(0.8),
@@ -302,8 +368,8 @@ class _QuestionImportItem extends ConsumerWidget {
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
             ),
-            if (question.type == QuestionType.mcq &&
-                question.alternatives.isNotEmpty) ...[
+            if (questao.tipoQuestao == TipoQuestao.multiplaEscolha &&
+                questao.alternativas.isNotEmpty) ...[
               const SizedBox(height: 8),
               Row(
                 children: [
@@ -314,7 +380,7 @@ class _QuestionImportItem extends ConsumerWidget {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    '${question.alternatives.length} alternativas',
+                    '${questao.alternativas.length} alternativas',
                     style: TextStyle(
                       fontSize: 12,
                       color: colors.muted,

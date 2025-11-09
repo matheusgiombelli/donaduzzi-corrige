@@ -3,20 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import 'package:donaduzzi_corrige/core/theme/theme_extensions.dart';
-import '../models/question.dart';
+import 'package:donaduzzi_corrige/features/questoes/models/questao.dart';
 
 /// Widget reutilizável para exibir informações de uma questão
-/// com estilo Apple-inspired
-class QuestionListItem extends ConsumerWidget {
-  final Question question;
+/// com estilo Apple-inspired.
+class QuestaoListItem extends ConsumerWidget {
+  final Questao questao;
   final VoidCallback? onTap;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
   final bool showPreview;
 
-  const QuestionListItem({
+  const QuestaoListItem({
     super.key,
-    required this.question,
+    required this.questao,
     this.onTap,
     this.onEdit,
     this.onDelete,
@@ -61,7 +61,7 @@ class QuestionListItem extends ConsumerWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      question.title,
+                      questao.titulo,
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
@@ -87,7 +87,7 @@ class QuestionListItem extends ConsumerWidget {
                       padding: const EdgeInsets.all(4),
                       minSize: 0,
                       onPressed: onDelete,
-                      child: Icon(
+                      child: const Icon(
                         PhosphorIconsRegular.trash,
                         color: CupertinoColors.systemRed,
                         size: 20,
@@ -97,19 +97,19 @@ class QuestionListItem extends ConsumerWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                '${question.typeLabel()} • Peso: ${question.weightLabel()}',
+                '${questao.tipoLabel} • Peso: ${questao.pesoLabel}',
                 style: TextStyle(
                   fontSize: 14,
                   color: colors.muted,
                   fontWeight: FontWeight.w500,
                 ),
               ),
-              if (showPreview && question.statement.isNotEmpty) ...[
+              if (showPreview && questao.enunciado.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(
-                  question.statement.length > 80
-                      ? '${question.statement.substring(0, 80)}...'
-                      : question.statement,
+                  questao.enunciado.length > 80
+                      ? '${questao.enunciado.substring(0, 80)}...'
+                      : questao.enunciado,
                   style: TextStyle(
                     fontSize: 14,
                     color: colors.text.withOpacity(0.8),
@@ -118,11 +118,11 @@ class QuestionListItem extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
-              if (question.type == QuestionType.mcq &&
-                  question.alternatives.isNotEmpty) ...[
+              if (questao.tipoQuestao == TipoQuestao.multiplaEscolha &&
+                  questao.alternativas.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 Text(
-                  '${question.alternatives.length} alternativa${question.alternatives.length != 1 ? 's' : ''}',
+                  '${questao.alternativas.length} alternativa${questao.alternativas.length != 1 ? 's' : ''}',
                   style: TextStyle(
                     fontSize: 12,
                     color: colors.muted,
