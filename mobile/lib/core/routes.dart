@@ -3,17 +3,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import 'package:donaduzzi_corrige/features/main/pages/main_shell.dart';
+import 'package:donaduzzi_corrige/features/main/pages/main_shell_professor.dart';
+import 'package:donaduzzi_corrige/features/main/pages/main_shell_coordenador.dart';
 import 'package:donaduzzi_corrige/features/login/pages/login_page.dart';
 import 'package:donaduzzi_corrige/core/pages/splash_page.dart';
 import 'package:donaduzzi_corrige/core/theme/theme_extensions.dart';
 import 'package:donaduzzi_corrige/core/widgets/scaffolds.dart';
 import 'package:donaduzzi_corrige/core/providers/user_provider.dart';
 import 'package:donaduzzi_corrige/core/network/auth_middleware.dart';
+import 'package:donaduzzi_corrige/core/services/permission_service.dart';
 
 class AppRoutes {
   static const String splash = '/';
   static const String login = '/login';
-  static const String app = '/app';
+  static const String app = '/app'; // Rota genérica (redireciona baseado no tipo)
+  static const String appProfessor = '/app/professor';
+  static const String appCoordenador = '/app/coordenador';
 
   static const String initial = splash;
 }
@@ -69,6 +74,9 @@ Route<dynamic>? onGenerateRoute(RouteSettings settings) {
   // Para estar realmente autenticado, precisa ter usuário E token válido
   final isFullyAuthenticated = isAuthenticated && isTokenValid;
 
+  // Obter o usuário atual para verificações de role
+  final currentUser = _globalProviderContainer?.read(userProvider);
+
   switch (settings.name) {
     case AppRoutes.splash:
       // Splash screen sempre é acessível
@@ -78,12 +86,17 @@ Route<dynamic>? onGenerateRoute(RouteSettings settings) {
       );
 
     case AppRoutes.login:
-      // Se já está TOTALMENTE autenticado (usuário + token válido), redireciona para /app
-      if (isFullyAuthenticated) {
+      // Se já está TOTALMENTE autenticado (usuário + token válido), redireciona para rota correta
+      if (isFullyAuthenticated && currentUser != null) {
+        final homeRoute = PermissionService.getHomeRouteForUser(currentUser);
+        final homePage = homeRoute == AppRoutes.appCoordenador
+            ? const MainShellCoordenador()
+            : const MainShellProfessor();
+
         return _createNoAnimationRoute(
-          page: const MainShell(),
+          page: homePage,
           settings: RouteSettings(
-            name: AppRoutes.app,
+            name: homeRoute,
             arguments: settings.arguments,
           ),
         );
@@ -94,7 +107,7 @@ Route<dynamic>? onGenerateRoute(RouteSettings settings) {
       );
 
     case AppRoutes.app:
-      // Se NÃO está TOTALMENTE autenticado, redireciona para /login
+      // Rota genérica - redireciona baseado no tipo de usuário
       if (!isFullyAuthenticated) {
         return _createNoAnimationRoute(
           page: const LoginPage(),
@@ -104,9 +117,110 @@ Route<dynamic>? onGenerateRoute(RouteSettings settings) {
           ),
         );
       }
+
+      // Redireciona para a rota correta baseada no tipo de usuário
+      if (currentUser != null) {
+        final homeRoute = PermissionService.getHomeRouteForUser(currentUser);
+        final homePage = homeRoute == AppRoutes.appCoordenador
+            ? const MainShellCoordenador()
+            : const MainShellProfessor();
+
+        return _createNoAnimationRoute(
+          page: homePage,
+          settings: RouteSettings(
+            name: homeRoute,
+            arguments: settings.arguments,
+          ),
+        );
+      }
+
+      // Fallback (não deveria acontecer)
       return _createNoAnimationRoute(
-        page: const MainShell(),
+        page: const MainShellProfessor(),
         settings: settings,
+      );
+
+    case AppRoutes.appProfessor:
+      // Rota específica para professor
+      if (!isFullyAuthenticated) {
+        return _createNoAnimationRoute(
+          page: const LoginPage(),
+          settings: RouteSettings(
+            name: AppRoutes.login,
+            arguments: settings.arguments,
+          ),
+        );
+      }
+
+      // Verifica se o usuário é realmente professor
+      if (currentUser != null && PermissionService.isProfessor(currentUser)) {
+        return _createNoAnimationRoute(
+          page: const MainShellProfessor(),
+          settings: settings,
+        );
+      }
+
+      // Se não for professor, redireciona para rota correta
+      if (currentUser != null) {
+        final homeRoute = PermissionService.getHomeRouteForUser(currentUser);
+        final homePage = homeRoute == AppRoutes.appCoordenador
+            ? const MainShellCoordenador()
+            : const MainShellProfessor();
+
+        return _createNoAnimationRoute(
+          page: homePage,
+          settings: RouteSettings(
+            name: homeRoute,
+            arguments: settings.arguments,
+          ),
+        );
+      }
+
+      return _createNoAnimationRoute(
+        page: const LoginPage(),
+        settings: RouteSettings(name: AppRoutes.login),
+      );
+
+    case AppRoutes.appCoordenador:
+      // Rota específica para coordenador
+      if (!isFullyAuthenticated) {
+        return _createNoAnimationRoute(
+          page: const LoginPage(),
+          settings: RouteSettings(
+            name: AppRoutes.login,
+            arguments: settings.arguments,
+          ),
+        );
+      }
+
+      // Verifica se o usuário é realmente coordenador
+      if (currentUser != null &&
+          PermissionService.isCoordenador(currentUser)) {
+        return _createNoAnimationRoute(
+          page: const MainShellCoordenador(),
+          settings: settings,
+        );
+      }
+
+      // Se não for coordenador, redireciona para rota correta
+      if (currentUser != null) {
+        final homeRoute = PermissionService.getHomeRouteForUser(currentUser);
+        final homePage = homeRoute == AppRoutes.appCoordenador
+            ? const MainShellCoordenador()
+            : const MainShellProfessor();
+
+        return _createNoAnimationRoute(
+          page: homePage,
+          settings: RouteSettings(
+            name: homeRoute,
+            arguments: settings.arguments,
+          ),
+        );
+      }
+
+      return _createNoAnimationRoute(
+        page: const LoginPage(),
+        settings: RouteSettings(name: AppRoutes.login),
       );
 
     default:
