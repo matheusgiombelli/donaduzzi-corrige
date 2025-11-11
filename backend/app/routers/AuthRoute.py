@@ -5,4 +5,7 @@ RESTRICTED_PATHS = set([
     "/api/questoes/{path_param}",
     "/api/disciplinas",
     "/api/disciplinas/{path_param}",
+    "/api/turmas",
+    "/api/turmas/{path_param}",
+    "/api/turmas/disciplina/{path_param}",
 ])
