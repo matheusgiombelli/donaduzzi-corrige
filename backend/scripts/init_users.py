@@ -26,34 +26,77 @@ from app.login import get_password_hash
 async def create_initial_users(db: AsyncSession):
     """Cria usuários iniciais se não existirem"""
 
-    # Usuário professor padrão
-    professor_email = "professor@donaduzzi.com"
+    # Definir usuários a serem criados
+    users_data = [
+        # Professores
+        {
+            "nome": "Maria Silva",
+            "email": "maria.silva@donaduzzi.com",
+            "senha": "senha123",
+            "tipo_usuario": TipoUsuarioEnum.professor
+        },
+        {
+            "nome": "João Santos",
+            "email": "joao.santos@donaduzzi.com",
+            "senha": "senha123",
+            "tipo_usuario": TipoUsuarioEnum.professor
+        },
+        {
+            "nome": "Ana Costa",
+            "email": "ana.costa@donaduzzi.com",
+            "senha": "senha123",
+            "tipo_usuario": TipoUsuarioEnum.professor
+        },
+        # Coordenadores
+        {
+            "nome": "Carlos Souza",
+            "email": "carlos.souza@donaduzzi.com",
+            "senha": "senha123",
+            "tipo_usuario": TipoUsuarioEnum.coordenador
+        },
+        {
+            "nome": "Paula Lima",
+            "email": "paula.lima@donaduzzi.com",
+            "senha": "senha123",
+            "tipo_usuario": TipoUsuarioEnum.coordenador
+        }
+    ]
 
-    # Verificar se já existe
-    result = await db.execute(select(Usuario).where(Usuario.email == professor_email))
-    existing_user = result.scalar_one_or_none()
+    created_count = 0
+    existing_count = 0
 
-    if existing_user:
-        print(f"Usuário '{professor_email}' já existe no banco de dados.")
-        return
+    for user_data in users_data:
+        # Verificar se já existe
+        result = await db.execute(
+            select(Usuario).where(Usuario.email == user_data["email"])
+        )
+        existing_user = result.scalar_one_or_none()
 
-    # Criar novo usuário
-    professor = Usuario(
-        nome="Professor Teste",
-        email=professor_email,
-        senha=get_password_hash("professor123"),
-        tipo_usuario=TipoUsuarioEnum.professor,
-        ativo=True
-    )
+        if existing_user:
+            print(f"  Usuario '{user_data['email']}' ja existe.")
+            existing_count += 1
+            continue
 
-    db.add(professor)
-    await db.commit()
-    await db.refresh(professor)
+        # Criar novo usuário
+        new_user = Usuario(
+            nome=user_data["nome"],
+            email=user_data["email"],
+            senha=get_password_hash(user_data["senha"]),
+            tipo_usuario=user_data["tipo_usuario"],
+            ativo=True
+        )
 
-    print(f"Usuário professor criado com sucesso!")
-    print(f"  Email: {professor_email}")
-    print(f"  Senha: professor123")
-    print(f"  Tipo: {professor.tipo_usuario.value}")
+        db.add(new_user)
+        await db.commit()
+        await db.refresh(new_user)
+
+        print(f"  Criado: {user_data['nome']} ({user_data['email']}) - {user_data['tipo_usuario'].value}")
+        created_count += 1
+
+    print(f"\nResumo: {created_count} criados, {existing_count} ja existiam.")
+    if created_count > 0:
+        print("\nCredenciais de acesso:")
+        print("  Senha padrao para todos: senha123")
 
 
 async def init_database():
