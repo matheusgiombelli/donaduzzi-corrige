@@ -1,12 +1,12 @@
 from pydantic import BaseModel
 from typing import Optional
 
-class AlternativasQuestaoCreate(BaseModel):
+class QuestaoAlternativasCreate(BaseModel):
     questao_id: int
     alternativa_id: Optional[int] = None
     correta: bool = False
 
-class AlternativasQuestaoResponse(BaseModel):
+class QuestaoAlternativasResponse(BaseModel):
     id: int
     questao_id: int
     alternativa_id: Optional[int] = None
@@ -15,7 +15,7 @@ class AlternativasQuestaoResponse(BaseModel):
     class Config:
         from_attributes = True
 
-class AlternativasQuestaoUpdate(BaseModel):
+class QuestaoAlternativasUpdate(BaseModel):
     questao_id: Optional[int] = None
     alternativa_id: Optional[int] = None
     correta: Optional[bool] = None

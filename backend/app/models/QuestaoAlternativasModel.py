@@ -1,7 +1,7 @@
 from app.database import Base
 from sqlalchemy import Column, Integer, ForeignKey, Boolean, UniqueConstraint, text
 
-class AlternativasQuestao(Base):
+class QuestaoAlternativas(Base):
     __tablename__ = 'alternativas_questao'
 
     id = Column(Integer, primary_key=True, autoincrement=True)
