@@ -1,6 +1,7 @@
 from app.database import Base
 import enum
 from sqlalchemy import Column, Integer, String, Enum, text, Boolean
+from sqlalchemy.orm import relationship
 
 class TipoUsuarioEnum(enum.Enum):
     professor = "professor"
@@ -15,3 +16,6 @@ class Usuario(Base):
     senha = Column(String(60), nullable=False)
     tipo_usuario = Column(Enum(TipoUsuarioEnum), nullable=False, default=TipoUsuarioEnum.professor, server_default=text("'professor'"))
     ativo = Column(Boolean, default=True)
+
+    # Relationships
+    disciplinas = relationship("Disciplina", back_populates="usuario")

@@ -1,5 +1,6 @@
 from app.database import Base
 from sqlalchemy import Column, Integer, Numeric, Date, CheckConstraint, text
+from sqlalchemy.orm import relationship
 
 class Prova(Base):
     __tablename__ = 'provas'
@@ -9,6 +10,11 @@ class Prova(Base):
     peso_multipla_escolha = Column(Numeric(3, 2), nullable=False, default=0.40, server_default=text("0.40"))
     peso_dissertativa = Column(Numeric(3, 2), nullable=False, default=0.60, server_default=text("0.60"))
     data_aplicacao = Column(Date)
+
+    # Relationships
+    questoes_prova = relationship("QuestoesProva", back_populates="prova", cascade="all, delete-orphan")
+    provas_turma = relationship("ProvaTurma", back_populates="prova", cascade="all, delete-orphan")
+    respostas = relationship("Resposta", back_populates="prova")
 
     __table_args__ = (
         CheckConstraint("ABS(peso_multipla_escolha + peso_dissertativa - 1.000) < 0.001", name="check_soma_pesos"),
