@@ -93,16 +93,17 @@ CREATE TABLE questoes_prova (
 );
 
 -- Tabela para alternativas de questão objetiva
+-- Vincula alternativas diretamente às questões
 CREATE TABLE alternativas_questao (
     id INT PRIMARY KEY AUTO_INCREMENT,
     questao_id INT NOT NULL,
-    alternativa_id INT NULL, -- null para questões dissertativas
+    alternativa_id INT NOT NULL,
     correta BOOLEAN DEFAULT FALSE,
 
-    FOREIGN KEY (questao_id) REFERENCES questoes_prova(id) ON DELETE CASCADE,
-    FOREIGN KEY (alternativa_id) REFERENCES alternativa(id),
+    FOREIGN KEY (questao_id) REFERENCES questao(id) ON DELETE CASCADE,
+    FOREIGN KEY (alternativa_id) REFERENCES alternativa(id) ON DELETE CASCADE,
 
-    UNIQUE KEY unique_alternativa_ordem (questao_id, alternativa_id)
+    UNIQUE KEY unique_questao_alternativa (questao_id, alternativa_id)
 );
 
 -- Tabela para respostas
