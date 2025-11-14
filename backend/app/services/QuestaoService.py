@@ -1,10 +1,10 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 from typing import Optional
 
 from app.models.QuestaoModel import Questao, TipoQuestaoEnum, NivelPesoEnum
 from app.models.DisciplinaModel import Disciplina
+from app.models.AlternativaModel import Alternativa
 from app.models.QuestaoAlternativasModel import QuestaoAlternativas
 from app.schemas.QuestaoSchema import QuestaoCreate
 
@@ -22,7 +22,7 @@ class QuestaoService:
         limit: int = 100
     ):
         """Lista questões com filtros opcionais."""
-        query = select(Questao).options(selectinload(Questao.alternativas))
+        query = select(Questao)
 
         if disciplina_id:
             query = query.where(Questao.disciplina_id == disciplina_id)
@@ -40,7 +40,6 @@ class QuestaoService:
         """Busca uma questão específica por ID."""
         result = await self.db.execute(
             select(Questao)
-            .options(selectinload(Questao.alternativas))
             .where(Questao.id == questao_id)
         )
         return result.scalar_one_or_none()
@@ -68,19 +67,27 @@ class QuestaoService:
         )
 
         self.db.add(questao)
-        await self.db.flush()  # Obter o ID da questão sem comitar
+        await self.db.commit()
+        await self.db.refresh(questao)
 
         # Criar alternativas se fornecidas
         if data.alternativas:
             for alt_data in data.alternativas:
-                alternativa = QuestaoAlternativas(
-                    questao_id=questao.id,
-                    texto=alt_data.texto,
-                    correta=alt_data.correta,
-                    ordem=alt_data.ordem
-                )
+                # Criar registro na tabela alternativa (apenas texto)
+                alternativa = Alternativa(texto=alt_data.texto)
                 self.db.add(alternativa)
+                await self.db.flush()  # Flush para obter o ID da alternativa
 
-        await self.db.commit()
-        await self.db.refresh(questao)
+                # Criar ligação na tabela questao_alternativas
+                questao_alternativa = QuestaoAlternativas(
+                    questao_id=questao.id,
+                    alternativa_id=alternativa.id,
+                    ordem=alt_data.ordem,
+                    correta=alt_data.correta
+                )
+                self.db.add(questao_alternativa)
+
+            await self.db.commit()
+            await self.db.refresh(questao)
+
         return questao

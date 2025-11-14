@@ -22,6 +22,39 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import async_session
 from app.models.DisciplinaModel import Disciplina
 from app.models.QuestaoModel import Questao, TipoQuestaoEnum, NivelPesoEnum
+from app.models.AlternativaModel import Alternativa
+from app.models.QuestaoAlternativasModel import QuestaoAlternativas
+
+
+async def create_alternativas_for_questao(db: AsyncSession, questao: Questao, questao_index: int):
+    """
+    Cria 5 alternativas genericas para uma questao de multipla escolha.
+    A alternativa correta e sempre a primeira (ordem 1).
+    """
+    alternativas_textos = [
+        f"Alternativa correta para a questao {questao.titulo[:30]}...",
+        f"Alternativa incorreta A para {questao.titulo[:30]}...",
+        f"Alternativa incorreta B para {questao.titulo[:30]}...",
+        f"Alternativa incorreta C para {questao.titulo[:30]}...",
+        f"Alternativa incorreta D para {questao.titulo[:30]}..."
+    ]
+
+    for ordem, texto in enumerate(alternativas_textos, start=1):
+        # Criar alternativa
+        alternativa = Alternativa(texto=texto)
+        db.add(alternativa)
+        await db.flush()
+
+        # Criar ligacao
+        questao_alternativa = QuestaoAlternativas(
+            questao_id=questao.id,
+            alternativa_id=alternativa.id,
+            ordem=ordem,
+            correta=(ordem == 1)  # Primeira alternativa e sempre a correta
+        )
+        db.add(questao_alternativa)
+
+    await db.commit()
 
 
 # Banco de questoes por disciplina
@@ -301,12 +334,17 @@ async def create_initial_questoes(db: AsyncSession):
                 enunciado=questao_data["enunciado"],
                 disciplina_id=disciplina.id,
                 tipo_questao=questao_data["tipo"],
-                nivel_peso=questao_data["nivel"]
+                nivel_peso=questao_data["nivel"],
+                numero_linhas=5 if questao_data["tipo"] == TipoQuestaoEnum.dissertativa else None
             )
 
             db.add(new_questao)
             await db.commit()
             await db.refresh(new_questao)
+
+            # Criar alternativas se for multipla escolha
+            if questao_data["tipo"] == TipoQuestaoEnum.multipla_escolha:
+                await create_alternativas_for_questao(db, new_questao, created_count)
 
             tipo_str = "Multipla Escolha" if questao_data["tipo"] == TipoQuestaoEnum.multipla_escolha else "Dissertativa"
             print(f"  Criado: {questao_data['titulo']} ({tipo_str} - {questao_data['nivel'].value})")

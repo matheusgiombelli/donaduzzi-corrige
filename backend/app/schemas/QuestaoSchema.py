@@ -18,7 +18,7 @@ class AlternativaCreate(BaseModel):
 
 class AlternativaResponse(BaseModel):
     id: int
-    questao_id: int
+    alternativa_id: int
     texto: str
     correta: bool
     ordem: int
