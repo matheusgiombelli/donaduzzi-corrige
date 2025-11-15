@@ -4,7 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:donaduzzi_corrige/core/theme/theme_extensions.dart';
 import 'package:donaduzzi_corrige/features/home/pages/periodo_turma_page.dart';
 import 'package:donaduzzi_corrige/features/home/widgets/materia_card.dart';
-import 'package:donaduzzi_corrige/features/home/widgets/simple_bar_chart.dart';
+import 'package:donaduzzi_corrige/features/home/providers/statistics_provider.dart';
+import 'package:donaduzzi_corrige/features/home/widgets/charts/bar_chart_widget.dart';
 
 /// Página inicial do aplicativo após o login.
 ///
@@ -20,12 +21,8 @@ class HomePage extends ConsumerWidget {
     // Dados mockados - substituir pelos dados reais do backend
     const materias = ['Matéria A', 'Matéria B', 'Matéria C', 'Matéria D'];
 
-    final Map<String, int> provasPorMateria = {
-      'Matéria A': 3,
-      'Matéria B': 7,
-      'Matéria C': 11,
-      'Matéria D': 5,
-    };
+    // Buscar estatísticas de provas por matéria via provider
+    final provasPorMateriaAsync = ref.watch(provasPorMateriaProvider);
 
     return CupertinoPageScaffold(
       backgroundColor: colors.background,
@@ -73,25 +70,53 @@ class HomePage extends ConsumerWidget {
                 ],
               ),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Provas por Matéria',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: colors.text,
+              child: provasPorMateriaAsync.when(
+                // Estado de carregamento
+                loading: () => const SizedBox(
+                  height: 240,
+                  child: Center(
+                    child: CupertinoActivityIndicator(),
+                  ),
+                ),
+                // Estado de erro
+                error: (error, stack) => SizedBox(
+                  height: 240,
+                  child: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          CupertinoIcons.exclamationmark_triangle,
+                          size: 40,
+                          color: colors.error,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Erro ao carregar estatísticas',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: colors.text,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          error.toString(),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: colors.muted,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    height: 240,
-                    child: SimpleBarChart(
-                      data: provasPorMateria,
-                    ),
-                  ),
-                ],
+                ),
+                // Estado de sucesso - exibir gráfico
+                data: (stats) => BarChartWidget(
+                  chartData: stats.chartData,
+                  height: 220,
+                ),
               ),
             ),
           ],
