@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:donaduzzi_corrige/features/questoes/models/disciplina.dart';
 import 'package:donaduzzi_corrige/features/questoes/models/questao.dart';
+import 'package:donaduzzi_corrige/features/questoes/models/questao_statistics.dart';
 import 'package:donaduzzi_corrige/features/questoes/models/turma.dart';
 import 'package:donaduzzi_corrige/features/questoes/services/disciplina_service.dart';
 import 'package:donaduzzi_corrige/features/questoes/services/questao_service.dart';
@@ -92,4 +93,14 @@ final turmasPorDisciplinaProvider =
     FutureProvider.autoDispose.family<List<Turma>, int>((ref, disciplinaId) async {
   final service = ref.watch(turmaServiceProvider);
   return service.getTurmasPorDisciplina(disciplinaId);
+});
+
+/// Provider para buscar estatísticas de questões de uma disciplina.
+///
+/// Recebe o ID da disciplina como parâmetro.
+/// Retorna estatísticas agregadas: por tipo, dificuldade e uso em provas.
+final questaoEstatisticasProvider =
+    FutureProvider.autoDispose.family<QuestaoEstatisticas, int>((ref, disciplinaId) async {
+  final service = ref.watch(questaoServiceProvider);
+  return service.getEstatisticasPorDisciplina(disciplinaId);
 });

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:donaduzzi_corrige/core/network/dio_client.dart';
 import 'package:donaduzzi_corrige/features/questoes/exceptions/questao_exception.dart';
 import 'package:donaduzzi_corrige/features/questoes/models/questao.dart';
+import 'package:donaduzzi_corrige/features/questoes/models/questao_statistics.dart';
 
 /// Service para operações HTTP relacionadas a questões.
 class QuestaoService {
@@ -212,6 +213,59 @@ class QuestaoService {
     } catch (e) {
       if (e is QuestaoException) rethrow;
       throw QuestaoException('Erro inesperado ao criar questão: $e');
+    }
+  }
+
+  /// Busca estatísticas de questões de uma disciplina.
+  Future<QuestaoEstatisticas> getEstatisticasPorDisciplina(int disciplinaId) async {
+    try {
+      final response = await _dio.get(
+        '/api/questoes/disciplina/$disciplinaId/estatisticas',
+      );
+
+      if (response.statusCode == 200) {
+        // Validação multi-layer
+        if (response.data == null) {
+          throw QuestaoException('Resposta vazia do servidor');
+        }
+
+        if (response.data is! Map<String, dynamic>) {
+          throw QuestaoException('Formato de resposta inválido do servidor');
+        }
+
+        return QuestaoEstatisticas.fromJson(response.data as Map<String, dynamic>);
+      }
+
+      throw QuestaoException(
+        'Erro ao buscar estatísticas. Código: ${response.statusCode}',
+        statusCode: response.statusCode,
+      );
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 401) {
+        throw QuestaoException(
+          'Não autorizado. Faça login novamente.',
+          statusCode: 401,
+        );
+      }
+
+      if (e.response?.statusCode == 404) {
+        throw QuestaoException(
+          'Disciplina não encontrada',
+          statusCode: 404,
+        );
+      }
+
+      final errorMessage = e.response?.data is Map
+          ? e.response?.data['detail'] ?? 'Erro ao buscar estatísticas'
+          : 'Erro ao buscar estatísticas';
+
+      throw QuestaoException(
+        errorMessage,
+        statusCode: e.response?.statusCode,
+      );
+    } catch (e) {
+      if (e is QuestaoException) rethrow;
+      throw QuestaoException('Erro inesperado ao buscar estatísticas: $e');
     }
   }
 }

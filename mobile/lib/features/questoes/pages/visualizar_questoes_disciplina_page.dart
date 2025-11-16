@@ -7,6 +7,7 @@ import 'package:donaduzzi_corrige/core/widgets/scaffolds.dart';
 import 'package:donaduzzi_corrige/features/questoes/models/disciplina.dart';
 import 'package:donaduzzi_corrige/features/questoes/providers/questoes_provider.dart';
 import 'criar_questao_page.dart';
+import 'questoes_estatisticas_page.dart';
 
 /// Tela para visualizar questões de uma disciplina específica.
 class VisualizarQuestoesDisciplinaPage extends ConsumerWidget {
@@ -129,6 +130,28 @@ class VisualizarQuestoesDisciplinaPage extends ConsumerWidget {
                           ),
                         ),
                       ),
+                      // Botão de estatísticas
+                      CupertinoButton(
+                        padding: EdgeInsets.zero,
+                        minSize: 0,
+                        onPressed: () {
+                          Navigator.of(context).push<void>(
+                            CupertinoPageRoute<void>(
+                              builder: (_) => QuestoesEstatisticasPage(
+                                disciplinaId: disciplina.id,
+                                disciplinaNome: disciplina.nome,
+                              ),
+                            ),
+                          );
+                        },
+                        child: Icon(
+                          PhosphorIconsRegular.chartBar,
+                          color: colors.primary,
+                          size: 24,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      // Botão "+ Nova"
                       CupertinoButton(
                         padding: const EdgeInsets.all(6),
                         minSize: 0,
