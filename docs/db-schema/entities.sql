@@ -37,6 +37,8 @@ CREATE TABLE provas (
     peso_multipla_escolha DECIMAL(3,2) NOT NULL DEFAULT 0.40,  -- 40% para múltipla escolha
     peso_dissertativa DECIMAL(3,2) NOT NULL DEFAULT 0.60,      -- 60% para dissertativa
     data_aplicacao DATE,
+    grupo_prova_id VARCHAR(36),                                -- UUID para agrupar variações da mesma prova
+    variacao_numero INT NOT NULL DEFAULT 1,                    -- número da variação (1, 2, 3...)
 
     -- Validação melhorada para pesos (considerando precisão decimal)
     CHECK (ABS(peso_multipla_escolha + peso_dissertativa - 1.000) < 0.001),
@@ -98,12 +100,36 @@ CREATE TABLE alternativas_questao (
     id INT PRIMARY KEY AUTO_INCREMENT,
     questao_id INT NOT NULL,
     alternativa_id INT NOT NULL,
+    ordem SMALLINT NOT NULL,                                   -- ordem padrão da alternativa (A=1, B=2, C=3, D=4, E=5)
     correta BOOLEAN DEFAULT FALSE,
 
     FOREIGN KEY (questao_id) REFERENCES questao(id) ON DELETE CASCADE,
     FOREIGN KEY (alternativa_id) REFERENCES alternativa(id) ON DELETE CASCADE,
 
-    UNIQUE KEY unique_questao_alternativa (questao_id, alternativa_id)
+    UNIQUE KEY unique_questao_alternativa (questao_id, alternativa_id),
+    UNIQUE KEY unique_questao_alternativa_ordem (questao_id, ordem),
+
+    CHECK (ordem >= 1 AND ordem <= 5)
+);
+
+-- Tabela para ordem embaralhada de alternativas por prova
+-- Permite que cada variação de prova tenha suas próprias alternativas embaralhadas
+-- mantendo a referência de qual alternativa é a correta
+CREATE TABLE alternativas_prova (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    prova_id INT NOT NULL,
+    questao_id INT NOT NULL,
+    alternativa_id INT NOT NULL,
+    ordem_embaralhada SMALLINT NOT NULL,                       -- ordem específica desta alternativa nesta prova
+
+    FOREIGN KEY (prova_id) REFERENCES provas(id) ON DELETE CASCADE,
+    FOREIGN KEY (questao_id) REFERENCES questao(id) ON DELETE CASCADE,
+    FOREIGN KEY (alternativa_id) REFERENCES alternativa(id) ON DELETE CASCADE,
+
+    UNIQUE KEY unique_prova_questao_alternativa (prova_id, questao_id, alternativa_id),
+    UNIQUE KEY unique_prova_questao_ordem (prova_id, questao_id, ordem_embaralhada),
+
+    CHECK (ordem_embaralhada >= 1 AND ordem_embaralhada <= 5)
 );
 
 -- Tabela para respostas
