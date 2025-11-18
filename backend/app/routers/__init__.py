@@ -5,6 +5,7 @@ from app.login import login_router
 from app.routers.QuestaoRoute import router as questao_router
 from app.routers.DisciplinaRoute import router as disciplina_router
 from app.routers.TurmaRoute import router as turma_router
+from app.routers.ProvaRoute import router as prova_router
 
 api_router = APIRouter(prefix="/api")
 
@@ -27,4 +28,8 @@ api_router.include_router(
 
 api_router.include_router(
     turma_router
+)
+
+api_router.include_router(
+    prova_router
 )
