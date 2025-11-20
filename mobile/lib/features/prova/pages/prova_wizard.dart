@@ -13,6 +13,8 @@ import 'package:donaduzzi_corrige/features/questoes/pages/criar_questao_page.dar
 import 'package:donaduzzi_corrige/features/prova/widgets/questao_list_item.dart';
 import 'package:donaduzzi_corrige/features/prova/widgets/selector_modal.dart';
 import 'package:donaduzzi_corrige/features/prova/pages/importar_questoes_page.dart';
+import 'package:donaduzzi_corrige/features/prova/services/prova_service.dart';
+import 'package:donaduzzi_corrige/features/prova/providers/prova_provider.dart';
 
 /// Wizard para criar uma prova (processo de 3 etapas).
 ///
@@ -26,21 +28,70 @@ class ProvaWizardPage extends ConsumerStatefulWidget {
 
 class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
   int _step = 0;
+  bool _isSaving = false;
 
   // Controllers / valores do formulário (step 0)
   Disciplina? _selectedDisciplina;
   Turma? _selectedTurma;
   DateTime _selectedDate = DateTime.now();
+  final _valorTotalController = TextEditingController(text: '10.0');
+  final _pesoMultiplaEscolhaController = TextEditingController(text: '0.4');
+  final _pesoDissertativaController = TextEditingController(text: '0.6');
+  int _numeroVariacoes = 1;
 
   // Step 1: lista de questões selecionadas
   final List<Questao> _selectedQuestions = [];
 
   // Validação simples do step 0
-  bool get _step1Valid => _selectedDisciplina != null && _selectedTurma != null;
+  bool get _step1Valid =>
+      _selectedDisciplina != null &&
+      _selectedTurma != null &&
+      _isValidValorTotal() &&
+      _isValidPesos();
+
+  bool _isValidValorTotal() {
+    final valor = double.tryParse(_valorTotalController.text);
+    return valor != null && valor > 0;
+  }
+
+  bool _isValidPesos() {
+    final pesoME = double.tryParse(_pesoMultiplaEscolhaController.text);
+    final pesoDiss = double.tryParse(_pesoDissertativaController.text);
+
+    if (pesoME == null || pesoDiss == null) return false;
+    if (pesoME < 0 || pesoME > 1) return false;
+    if (pesoDiss < 0 || pesoDiss > 1) return false;
+
+    // Soma deve ser 1.0 (com tolerância de 0.001)
+    final soma = pesoME + pesoDiss;
+    return (soma - 1.0).abs() < 0.001;
+  }
+
+  @override
+  void dispose() {
+    _valorTotalController.dispose();
+    _pesoMultiplaEscolhaController.dispose();
+    _pesoDissertativaController.dispose();
+    super.dispose();
+  }
 
   void _next() {
     if (_step == 0 && !_step1Valid) {
-      _showMessage('Preencha disciplina e turma antes de prosseguir.');
+      String mensagem = 'Preencha todos os campos corretamente:\n';
+      if (_selectedDisciplina == null) mensagem += '- Disciplina\n';
+      if (_selectedTurma == null) mensagem += '- Turma\n';
+      if (!_isValidValorTotal()) mensagem += '- Valor total inválido\n';
+      if (!_isValidPesos()) {
+        final pesoME = double.tryParse(_pesoMultiplaEscolhaController.text) ?? 0;
+        final pesoDiss = double.tryParse(_pesoDissertativaController.text) ?? 0;
+        final soma = pesoME + pesoDiss;
+        mensagem += '- Soma dos pesos deve ser 1.0 (atual: ${soma.toStringAsFixed(2)})\n';
+      }
+      _showMessage(mensagem);
+      return;
+    }
+    if (_step == 1 && _selectedQuestions.isEmpty) {
+      _showMessage('Adicione pelo menos uma questão à prova.');
       return;
     }
     if (_step < 2) setState(() => _step++);
@@ -109,14 +160,104 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
 
   /// Salva a prova e retorna para a tela principal.
   Future<void> _saveProva() async {
-    _showMessage(
-      'Prova salva com sucesso! Ela estará disponível em "Minhas Provas".',
-    );
-    // Aguarda um momento para mostrar a mensagem antes de voltar
-    await Future.delayed(const Duration(milliseconds: 800));
-    if (mounted) {
-      Navigator.of(context).pop();
+    if (_isSaving) return;
+
+    setState(() => _isSaving = true);
+
+    try {
+      final service = ref.read(provaServiceProvider);
+
+      // Montar dados da prova
+      final questoes = _selectedQuestions.asMap().entries.map((entry) {
+        final index = entry.key;
+        final questao = entry.value;
+
+        return QuestaoProvaCreate(
+          questaoId: questao.id,
+          ordemQuestao: index + 1, // Ordem começando de 1
+        );
+      }).toList();
+
+      final provaCreate = ProvaCreate(
+        valorTotal: double.parse(_valorTotalController.text),
+        pesoMultiplaEscolha: double.parse(_pesoMultiplaEscolhaController.text),
+        pesoDissertativa: double.parse(_pesoDissertativaController.text),
+        dataAplicacao: _selectedDate,
+        turmaId: _selectedTurma!.id,
+        questoes: questoes,
+        numeroVariacoes: _numeroVariacoes,
+      );
+
+      // Criar prova no backend
+      await service.criarProva(provaCreate);
+
+      // Invalidar lista de provas para forçar atualização
+      ref.invalidate(provasProvider);
+
+      if (mounted) {
+        final mensagemVariacoes = _numeroVariacoes > 1
+            ? ' com $_numeroVariacoes variações'
+            : '';
+        _showSuccessMessage(
+          'Prova criada com sucesso$mensagemVariacoes!\n'
+          '${_selectedQuestions.length} questão${_selectedQuestions.length != 1 ? 'ões' : ''} incluída${_selectedQuestions.length != 1 ? 's' : ''}.',
+        );
+
+        // Aguarda um momento para mostrar a mensagem
+        await Future.delayed(const Duration(milliseconds: 1500));
+
+        if (mounted) {
+          // Fecha o diálogo de sucesso
+          Navigator.of(context).pop();
+          // Aguarda um pouco e fecha a página do wizard
+          await Future.delayed(const Duration(milliseconds: 100));
+          if (mounted) {
+            Navigator.of(context).pop();
+          }
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSaving = false);
+        _showErrorMessage('Erro ao criar prova: ${e.toString()}');
+      }
     }
+  }
+
+  void _showSuccessMessage(String text) {
+    showCupertinoDialog<void>(
+      context: context,
+      builder: (dialogContext) => CupertinoAlertDialog(
+        content: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              CupertinoIcons.checkmark_circle_fill,
+              color: CupertinoColors.systemGreen,
+              size: 24,
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Text(text)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showErrorMessage(String text) {
+    showCupertinoDialog<void>(
+      context: context,
+      builder: (dialogContext) => CupertinoAlertDialog(
+        title: const Text('Erro'),
+        content: Text(text),
+        actions: [
+          CupertinoDialogAction(
+            child: const Text('OK'),
+            onPressed: () => Navigator.of(dialogContext).pop(),
+          ),
+        ],
+      ),
+    );
   }
 
   /// Remove questão da lista.
@@ -246,11 +387,13 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
                 if (_step > 0) const SizedBox(width: 12),
                 Expanded(
                   child: CupertinoButton.filled(
-                    onPressed: _step == 2 ? _saveProva : _next,
-                    child: Text(
-                      _step == 2 ? 'Salvar' : 'Próximo',
-                      style: const TextStyle(color: CupertinoColors.white),
-                    ),
+                    onPressed: _isSaving ? null : (_step == 2 ? _saveProva : _next),
+                    child: _isSaving
+                        ? const CupertinoActivityIndicator(color: CupertinoColors.white)
+                        : Text(
+                            _step == 2 ? 'Salvar' : 'Próximo',
+                            style: const TextStyle(color: CupertinoColors.white),
+                          ),
                   ),
                 ),
               ],
@@ -342,6 +485,72 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
               // Turma (busca do backend)
               _buildTurmaSelector(),
 
+              const SizedBox(height: 16),
+              Text(
+                'Valor Total da Prova',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: colors.text,
+                ),
+              ),
+              const SizedBox(height: 8),
+              CupertinoTextField(
+                controller: _valorTotalController,
+                placeholder: '10.0',
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                style: TextStyle(color: colors.text),
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: colors.primary.withValues(alpha: 0.18)),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+              ),
+
+              const SizedBox(height: 12),
+              Text(
+                'Peso Múltipla Escolha',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: colors.text,
+                ),
+              ),
+              const SizedBox(height: 8),
+              CupertinoTextField(
+                controller: _pesoMultiplaEscolhaController,
+                placeholder: '0.4',
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                style: TextStyle(color: colors.text),
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: colors.primary.withValues(alpha: 0.18)),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+              ),
+
+              const SizedBox(height: 12),
+              Text(
+                'Peso Dissertativa',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: colors.text,
+                ),
+              ),
+              const SizedBox(height: 8),
+              CupertinoTextField(
+                controller: _pesoDissertativaController,
+                placeholder: '0.6',
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                style: TextStyle(color: colors.text),
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: colors.primary.withValues(alpha: 0.18)),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+              ),
+
               const SizedBox(height: 12),
               Text(
                 'Data da prova',
@@ -423,6 +632,117 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
                     fontWeight: FontWeight.w600,
                     color: colors.text,
                   ),
+                ),
+              ),
+
+              const SizedBox(height: 16),
+              Text(
+                'Número de Variações',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: colors.text,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Crie diferentes versões da prova com questões e alternativas embaralhadas',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: colors.muted,
+                ),
+              ),
+              const SizedBox(height: 8),
+
+              // Picker de número de variações
+              CupertinoButton(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                color: colors.surface,
+                onPressed: () {
+                  showCupertinoModalPopup<void>(
+                    context: context,
+                    builder: (modalContext) {
+                      final tempNum = [_numeroVariacoes];
+                      return Container(
+                        height: 250,
+                        color: colors.background,
+                        child: SafeArea(
+                          top: false,
+                          child: Column(
+                            children: [
+                              // Barra com cancelar / ok
+                              SizedBox(
+                                height: 44,
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    CupertinoButton(
+                                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                                      child: const Text('Cancelar'),
+                                      onPressed: () => Navigator.of(modalContext).pop(),
+                                    ),
+                                    CupertinoButton(
+                                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                                      child: const Text('OK'),
+                                      onPressed: () {
+                                        setState(() => _numeroVariacoes = tempNum[0]);
+                                        Navigator.of(modalContext).pop();
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              // Divider
+                              Container(
+                                height: 0.5,
+                                color: colors.border,
+                              ),
+                              // Picker
+                              Expanded(
+                                child: CupertinoPicker(
+                                  scrollController: FixedExtentScrollController(
+                                    initialItem: _numeroVariacoes - 1,
+                                  ),
+                                  itemExtent: 40,
+                                  onSelectedItemChanged: (int index) {
+                                    tempNum[0] = index + 1;
+                                  },
+                                  children: List.generate(10, (index) {
+                                    final num = index + 1;
+                                    return Center(
+                                      child: Text(
+                                        num == 1 ? '$num variação' : '$num variações',
+                                        style: TextStyle(fontSize: 18, color: colors.text),
+                                      ),
+                                    );
+                                  }),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      _numeroVariacoes == 1
+                          ? '1 variação (sem embaralhamento)'
+                          : '$_numeroVariacoes variações',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: colors.text,
+                      ),
+                    ),
+                    Icon(
+                      PhosphorIconsRegular.caretDown,
+                      size: 20,
+                      color: colors.muted,
+                    ),
+                  ],
                 ),
               ),
             ],

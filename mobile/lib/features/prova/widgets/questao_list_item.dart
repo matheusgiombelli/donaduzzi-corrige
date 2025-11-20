@@ -9,17 +9,21 @@ import 'package:donaduzzi_corrige/features/questoes/models/questao.dart';
 /// com estilo Apple-inspired.
 class QuestaoListItem extends ConsumerWidget {
   final Questao questao;
+  final int? ordem;
   final VoidCallback? onTap;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final VoidCallback? onRemove;
   final bool showPreview;
 
   const QuestaoListItem({
     super.key,
     required this.questao,
+    this.ordem,
     this.onTap,
     this.onEdit,
     this.onDelete,
+    this.onRemove,
     this.showPreview = true,
   });
 
@@ -53,12 +57,34 @@ class QuestaoListItem extends ConsumerWidget {
             children: [
               Row(
                 children: [
-                  Icon(
-                    PhosphorIconsFill.fileText,
-                    color: colors.primary,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 8),
+                  if (ordem != null) ...[
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: colors.primary.withOpacity(0.15),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Center(
+                        child: Text(
+                          '$ordem',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: colors.primary,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                  ] else ...[
+                    Icon(
+                      PhosphorIconsFill.fileText,
+                      color: colors.primary,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                   Expanded(
                     child: Text(
                       questao.titulo,
@@ -89,6 +115,17 @@ class QuestaoListItem extends ConsumerWidget {
                       onPressed: onDelete,
                       child: const Icon(
                         PhosphorIconsRegular.trash,
+                        color: CupertinoColors.systemRed,
+                        size: 20,
+                      ),
+                    ),
+                  if (onRemove != null)
+                    CupertinoButton(
+                      padding: const EdgeInsets.all(4),
+                      minSize: 0,
+                      onPressed: onRemove,
+                      child: const Icon(
+                        PhosphorIconsRegular.x,
                         color: CupertinoColors.systemRed,
                         size: 20,
                       ),
