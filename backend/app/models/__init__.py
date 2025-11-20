@@ -10,6 +10,7 @@ from app.models.RespostaModel import Resposta
 from app.models.QuestaoAlternativasModel import QuestaoAlternativas
 from app.models.QuestoesProvaModel import QuestoesProva
 from app.models.ProvasTurmaModel import ProvaTurma
+from app.models.AlternativasProvaModel import AlternativasProva
 
 __all__ = [
     'Base',
@@ -26,4 +27,5 @@ __all__ = [
     'QuestaoAlternativas',
     'QuestoesProva',
     'ProvaTurma',
+    'AlternativasProva',
 ]
