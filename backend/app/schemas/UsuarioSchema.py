@@ -59,3 +59,6 @@ class LoginRequestForm(BaseModel):
                 "password": "senha123",
             }
         }
+
+class RefreshTokenRequest(BaseModel):
+    refresh_token: str = Field(..., description="Refresh token para renovar o access token")

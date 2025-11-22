@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 
 from app.database import db_dependency
 from app.models.UsuarioModel import Usuario
-from app.schemas.UsuarioSchema import TokenSchema, LoginRequestForm, LoginResponseSchema, UserDataSchema
+from app.schemas.UsuarioSchema import TokenSchema, LoginRequestForm, LoginResponseSchema, UserDataSchema, RefreshTokenRequest
 
 load_dotenv()
 
@@ -119,7 +119,7 @@ async def login(db: db_dependency, form_data: LoginRequestForm):
     )
 
 @login_router.post("/refresh", response_model=LoginResponseSchema)
-async def refresh_token(db: db_dependency, refresh_token: str):
+async def refresh_token(db: db_dependency, request: RefreshTokenRequest):
     """
     Endpoint para renovar o access token usando um refresh token válido
     """
@@ -131,7 +131,7 @@ async def refresh_token(db: db_dependency, refresh_token: str):
 
     try:
         # Decodificar o refresh token
-        payload = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
+        payload = jwt.decode(request.refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
         email: str = payload.get("sub")
         token_type: str = payload.get("type")
 
