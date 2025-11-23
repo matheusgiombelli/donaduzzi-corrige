@@ -40,9 +40,6 @@ class _EditarProvaPageState extends ConsumerState<EditarProvaPage> {
   Disciplina? _selectedDisciplina;
   Turma? _selectedTurma;
   late DateTime _selectedDate;
-  late TextEditingController _valorTotalController;
-  late TextEditingController _pesoMultiplaEscolhaController;
-  late TextEditingController _pesoDissertativaController;
 
   // Step 1: lista de questões selecionadas
   final List<Questao> _selectedQuestions = [];
@@ -53,15 +50,6 @@ class _EditarProvaPageState extends ConsumerState<EditarProvaPage> {
 
     // Pré-preencher com dados da prova existente
     _selectedDate = widget.prova.dataAplicacao;
-    _valorTotalController = TextEditingController(
-      text: widget.prova.valorTotal.toString(),
-    );
-    _pesoMultiplaEscolhaController = TextEditingController(
-      text: widget.prova.pesoMultiplaEscolha.toString(),
-    );
-    _pesoDissertativaController = TextEditingController(
-      text: widget.prova.pesoDissertativa.toString(),
-    );
 
     // Carregar questões existentes
     _selectedQuestions.addAll(
@@ -74,48 +62,13 @@ class _EditarProvaPageState extends ConsumerState<EditarProvaPage> {
   // Validação simples do step 0
   bool get _step1Valid =>
       _selectedDisciplina != null &&
-      _selectedTurma != null &&
-      _isValidValorTotal() &&
-      _isValidPesos();
-
-  bool _isValidValorTotal() {
-    final valor = double.tryParse(_valorTotalController.text);
-    return valor != null && valor > 0;
-  }
-
-  bool _isValidPesos() {
-    final pesoME = double.tryParse(_pesoMultiplaEscolhaController.text);
-    final pesoDiss = double.tryParse(_pesoDissertativaController.text);
-
-    if (pesoME == null || pesoDiss == null) return false;
-    if (pesoME < 0 || pesoME > 1) return false;
-    if (pesoDiss < 0 || pesoDiss > 1) return false;
-
-    // Soma deve ser 1.0 (com tolerância de 0.001)
-    final soma = pesoME + pesoDiss;
-    return (soma - 1.0).abs() < 0.001;
-  }
-
-  @override
-  void dispose() {
-    _valorTotalController.dispose();
-    _pesoMultiplaEscolhaController.dispose();
-    _pesoDissertativaController.dispose();
-    super.dispose();
-  }
+      _selectedTurma != null;
 
   void _next() {
     if (_step == 0 && !_step1Valid) {
       String mensagem = 'Preencha todos os campos corretamente:\n';
       if (_selectedDisciplina == null) mensagem += '- Disciplina\n';
       if (_selectedTurma == null) mensagem += '- Turma\n';
-      if (!_isValidValorTotal()) mensagem += '- Valor total inválido\n';
-      if (!_isValidPesos()) {
-        final pesoME = double.tryParse(_pesoMultiplaEscolhaController.text) ?? 0;
-        final pesoDiss = double.tryParse(_pesoDissertativaController.text) ?? 0;
-        final soma = pesoME + pesoDiss;
-        mensagem += '- Soma dos pesos deve ser 1.0 (atual: ${soma.toStringAsFixed(2)})\n';
-      }
       _showMessage(mensagem);
       return;
     }
@@ -198,9 +151,6 @@ class _EditarProvaPageState extends ConsumerState<EditarProvaPage> {
 
       // Criar DTO de atualização
       final provaUpdate = ProvaUpdate(
-        valorTotal: double.parse(_valorTotalController.text),
-        pesoMultiplaEscolha: double.parse(_pesoMultiplaEscolhaController.text),
-        pesoDissertativa: double.parse(_pesoDissertativaController.text),
         dataAplicacao: _selectedDate,
       );
 
@@ -554,90 +504,13 @@ class _EditarProvaPageState extends ConsumerState<EditarProvaPage> {
 
         const SizedBox(height: 20),
 
-        // Valor Total
-        Text(
-          'Valor Total (pontos)',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: colors.text,
-          ),
-        ),
-        const SizedBox(height: 8),
-        CupertinoTextField(
-          controller: _valorTotalController,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          placeholder: 'Ex: 10.0',
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: colors.border),
-          ),
-          style: TextStyle(color: colors.text),
-          placeholderStyle: TextStyle(color: colors.muted),
-        ),
-
-        const SizedBox(height: 20),
-
-        // Peso Múltipla Escolha
-        Text(
-          'Peso Múltipla Escolha (0.0 - 1.0)',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: colors.text,
-          ),
-        ),
-        const SizedBox(height: 8),
-        CupertinoTextField(
-          controller: _pesoMultiplaEscolhaController,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          placeholder: 'Ex: 0.4',
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: colors.border),
-          ),
-          style: TextStyle(color: colors.text),
-          placeholderStyle: TextStyle(color: colors.muted),
-        ),
-
-        const SizedBox(height: 20),
-
-        // Peso Dissertativa
-        Text(
-          'Peso Dissertativa (0.0 - 1.0)',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: colors.text,
-          ),
-        ),
-        const SizedBox(height: 8),
-        CupertinoTextField(
-          controller: _pesoDissertativaController,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          placeholder: 'Ex: 0.6',
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: colors.border),
-          ),
-          style: TextStyle(color: colors.text),
-          placeholderStyle: TextStyle(color: colors.muted),
-        ),
-
-        const SizedBox(height: 12),
-
-        // Info sobre soma dos pesos
+        // Informação sobre o valor da prova
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: colors.primary.withOpacity(0.1),
+            color: colors.primary.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: colors.primary.withValues(alpha: 0.2)),
           ),
           child: Row(
             children: [
@@ -646,13 +519,13 @@ class _EditarProvaPageState extends ConsumerState<EditarProvaPage> {
                 color: colors.primary,
                 size: 20,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'A soma dos pesos deve ser igual a 1.0',
+                  'Todas as provas sempre valem 10 pontos. O valor de cada questão é calculado automaticamente com base no tipo e nível de dificuldade.',
                   style: TextStyle(
                     fontSize: 13,
-                    color: colors.primary,
+                    color: colors.text.withValues(alpha: 0.85),
                   ),
                 ),
               ),

@@ -15,6 +15,7 @@ class QuestaoListItem extends ConsumerWidget {
   final VoidCallback? onDelete;
   final VoidCallback? onRemove;
   final bool showPreview;
+  final double? valorBruto;
 
   const QuestaoListItem({
     super.key,
@@ -25,6 +26,7 @@ class QuestaoListItem extends ConsumerWidget {
     this.onDelete,
     this.onRemove,
     this.showPreview = true,
+    this.valorBruto,
   });
 
   @override
@@ -133,13 +135,34 @@ class QuestaoListItem extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              Text(
-                '${questao.tipoLabel} • Peso: ${questao.pesoLabel}',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: colors.muted,
-                  fontWeight: FontWeight.w500,
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '${questao.tipoLabel} • Peso: ${questao.pesoLabel}',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: colors.muted,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  if (valorBruto != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: colors.primary.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        '${valorBruto!.toStringAsFixed(2)} pts',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: colors.primary,
+                        ),
+                      ),
+                    ),
+                ],
               ),
               if (showPreview && questao.enunciado.isNotEmpty) ...[
                 const SizedBox(height: 8),

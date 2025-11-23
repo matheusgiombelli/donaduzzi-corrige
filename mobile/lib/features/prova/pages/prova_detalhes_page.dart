@@ -155,21 +155,7 @@ class ProvaDetalhesPage extends ConsumerWidget {
               _InfoRow(
                 icon: PhosphorIconsRegular.chartBar,
                 label: 'Valor Total',
-                value: '${prova.valorTotal} pontos',
-                colors: colors,
-              ),
-              const SizedBox(height: 12),
-              _InfoRow(
-                icon: PhosphorIconsRegular.scribbleLoop,
-                label: 'Peso Múltipla Escolha',
-                value: '${(prova.pesoMultiplaEscolha * 100).toStringAsFixed(0)}%',
-                colors: colors,
-              ),
-              const SizedBox(height: 12),
-              _InfoRow(
-                icon: PhosphorIconsRegular.textAa,
-                label: 'Peso Dissertativa',
-                value: '${(prova.pesoDissertativa * 100).toStringAsFixed(0)}%',
+                value: '10.00 pontos (normalizado)',
                 colors: colors,
               ),
               const SizedBox(height: 12),
@@ -180,6 +166,97 @@ class ProvaDetalhesPage extends ConsumerWidget {
                 colors: colors,
               ),
             ],
+          ),
+        ),
+
+        const SizedBox(height: 24),
+
+        // Cálculo Normalizado
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: colors.primary.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: colors.primary.withValues(alpha: 0.2)),
+          ),
+          child: ref.watch(calculoProvaProvider(prova.id)).when(
+            loading: () => const Center(child: CupertinoActivityIndicator()),
+            error: (error, stack) => Text(
+              'Erro ao carregar cálculo',
+              style: TextStyle(color: colors.error, fontSize: 13),
+            ),
+            data: (calculo) => Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Total Bruto Possível:',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: colors.text,
+                      ),
+                    ),
+                    Text(
+                      calculo.totalBrutoPossivel.toStringAsFixed(2),
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: colors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Fator de Normalização:',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: colors.text.withValues(alpha: 0.7),
+                      ),
+                    ),
+                    Text(
+                      '${calculo.fatorNormalizacao.toStringAsFixed(4)}x',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: colors.text.withValues(alpha: 0.7),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  height: 1,
+                  color: colors.border.withValues(alpha: 0.3),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Nota Máxima:',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: colors.text,
+                      ),
+                    ),
+                    Text(
+                      '10.00 pontos',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: colors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
 
@@ -227,6 +304,7 @@ class ProvaDetalhesPage extends ConsumerWidget {
             child: _QuestaoCard(
               questao: questao,
               ordem: questaoProva.ordem,
+              valorBruto: questaoProva.valorBruto,
               colors: colors,
             ),
           );
@@ -286,11 +364,13 @@ class _InfoRow extends StatelessWidget {
 class _QuestaoCard extends StatelessWidget {
   final Questao questao;
   final int ordem;
+  final double valorBruto;
   final dynamic colors;
 
   const _QuestaoCard({
     required this.questao,
     required this.ordem,
+    required this.valorBruto,
     required this.colors,
   });
 
@@ -340,13 +420,33 @@ class _QuestaoCard extends StatelessWidget {
                         color: colors.text,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${questao.tipoLabel} • ${questao.pesoLabel}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: colors.muted,
-                      ),
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '${questao.tipoLabel} • ${questao.pesoLabel}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: colors.muted,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: colors.primary.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            '${valorBruto.toStringAsFixed(2)} pts',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: colors.primary,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

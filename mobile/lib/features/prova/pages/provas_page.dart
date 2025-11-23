@@ -47,16 +47,6 @@ class _ProvasPageState extends ConsumerState<ProvasPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Provas',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                      color: colors.text,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
                   // Botão customizado "Criar Prova"
                   CupertinoButton(
                     padding: EdgeInsets.zero,
@@ -173,7 +163,7 @@ class _ProvasPageState extends ConsumerState<ProvasPage> {
                                       ),
                                     ),
                                     child: Row(
-                                      mainAxisSize: MainAxisSize.min,
+                                      mainAxisAlignment: MainAxisAlignment.center,
                                       children: [
                                         Icon(
                                           PhosphorIconsRegular.funnel,
@@ -211,42 +201,44 @@ class _ProvasPageState extends ConsumerState<ProvasPage> {
                       const SizedBox(width: 8),
 
                       // Botão de ordenação
-                      CupertinoButton(
-                        padding: EdgeInsets.zero,
-                        onPressed: () {
-                          setState(() {
-                            _orderAscending = !_orderAscending;
-                          });
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            color: colors.surface,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: colors.border),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                _orderAscending
-                                    ? PhosphorIconsRegular.sortAscending
-                                    : PhosphorIconsRegular.sortDescending,
-                                color: colors.text,
-                                size: 16,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                _orderAscending ? 'Antigas' : 'Recentes',
-                                style: TextStyle(
-                                  fontSize: 13,
+                      Expanded(
+                        child: CupertinoButton(
+                          padding: EdgeInsets.zero,
+                          onPressed: () {
+                            setState(() {
+                              _orderAscending = !_orderAscending;
+                            });
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colors.surface,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: colors.border),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  _orderAscending
+                                      ? PhosphorIconsRegular.sortAscending
+                                      : PhosphorIconsRegular.sortDescending,
                                   color: colors.text,
+                                  size: 16,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 6),
+                                Text(
+                                  _orderAscending ? 'Antigas' : 'Recentes',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: colors.text,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -694,7 +686,7 @@ class _ProvaCardState extends ConsumerState<_ProvaCard> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Valor Total: ${widget.prova.valorTotal} pontos',
+                    'Valor Total: 10.00 pontos (normalizado)',
                     style: TextStyle(
                       fontSize: 14,
                       color: colors.muted,
@@ -722,20 +714,18 @@ class _ProvaCardState extends ConsumerState<_ProvaCard> {
   }
 
   Widget _buildVariacoesList(colors) {
-    // Buscar todas as variações do grupo
-    final provasAsync = ref.watch(provasProvider);
+    // Buscar todas as variações do grupo usando o novo provider
+    final variacoesAsync = ref.watch(variacoesGrupoProvider(widget.prova.grupoProvaId!));
 
-    return provasAsync.when(
+    return variacoesAsync.when(
       loading: () => const Padding(
         padding: EdgeInsets.all(16),
         child: Center(child: CupertinoActivityIndicator()),
       ),
       error: (_, __) => Container(),
-      data: (todasProvas) {
-        // Filtrar apenas as variações deste grupo
-        final variacoes = todasProvas
-            .where((p) => p.grupoProvaId == widget.prova.grupoProvaId)
-            .toList()
+      data: (variacoes) {
+        // Ordenar por número de variação
+        final variacoesOrdenadas = List<Prova>.from(variacoes)
           ..sort((a, b) => a.variacaoNumero.compareTo(b.variacaoNumero));
 
         return Container(
@@ -759,7 +749,7 @@ class _ProvaCardState extends ConsumerState<_ProvaCard> {
                 ),
               ),
               const SizedBox(height: 8),
-              ...variacoes.map((variacao) {
+              ...variacoesOrdenadas.map((variacao) {
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Row(
