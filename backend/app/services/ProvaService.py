@@ -21,19 +21,41 @@ class ProvaService:
 
     async def list_provas(
         self,
+        professor_id: int,
         turma_id: Optional[int] = None,
+        grupo_prova_id: Optional[str] = None,
         skip: int = 0,
         limit: int = 100
     ):
-        """Lista provas com filtros opcionais."""
+        """Lista provas com filtros opcionais.
+
+        Se grupo_prova_id for fornecido, retorna todas as variações desse grupo.
+        Caso contrário, retorna apenas a primeira variação de cada grupo de provas.
+        Para provas sem variações (grupo_prova_id NULL), retorna normalmente.
+
+        Provas são sempre filtradas por professor_id (isolamento de dados).
+        """
         query = select(Prova).options(
             selectinload(Prova.questoes_prova),
             selectinload(Prova.provas_turma)
         )
 
+        # CRÍTICO: Filtrar apenas provas do professor logado
+        query = query.where(Prova.professor_id == professor_id)
+
         if turma_id:
             # Filtrar por turma através da junction table
             query = query.join(ProvaTurma).where(ProvaTurma.turma_id == turma_id)
+
+        # Se grupo_prova_id fornecido, buscar TODAS as variações desse grupo
+        if grupo_prova_id:
+            query = query.where(Prova.grupo_prova_id == grupo_prova_id)
+        else:
+            # Filtrar para mostrar apenas variação 1 de cada grupo
+            # Para provas sem variações (grupo_prova_id NULL), mostra todas
+            query = query.where(
+                (Prova.variacao_numero == 1) | (Prova.grupo_prova_id == None)
+            )
 
         query = query.offset(skip).limit(limit)
 
@@ -48,8 +70,11 @@ class ProvaService:
 
         return provas_enriquecidas
 
-    async def get_prova_by_id(self, prova_id: int):
-        """Busca uma prova específica por ID com dados enriquecidos."""
+    async def get_prova_by_id(self, prova_id: int, professor_id: int):
+        """Busca uma prova específica por ID com dados enriquecidos.
+
+        Provas são sempre filtradas por professor_id (isolamento de dados).
+        """
         result = await self.db.execute(
             select(Prova)
             .options(
@@ -57,6 +82,7 @@ class ProvaService:
                 selectinload(Prova.provas_turma)
             )
             .where(Prova.id == prova_id)
+            .where(Prova.professor_id == professor_id)  # CRÍTICO: Isolamento
         )
         prova = result.scalar_one_or_none()
 
@@ -65,16 +91,8 @@ class ProvaService:
 
         return await self._enrich_prova(prova)
 
-    async def create_prova(self, data: ProvaCreate):
+    async def create_prova(self, data: ProvaCreate, professor_id: int):
         """Cria uma nova prova com questões e turma (com variações se solicitado)."""
-        # Validar soma de pesos
-        soma_pesos = data.peso_multipla_escolha + data.peso_dissertativa
-        if abs(soma_pesos - 1.0) > 0.001:
-            raise ValueError(
-                f'A soma dos pesos deve ser igual a 1.0. '
-                f'Atual: {soma_pesos:.3f}'
-            )
-
         # Validar se a turma existe
         turma_result = await self.db.execute(
             select(Turma).where(Turma.id == data.turma_id)
@@ -98,14 +116,12 @@ class ProvaService:
 
         # Se número de variações > 1, criar variações
         if data.numero_variacoes > 1:
-            return await self._create_prova_variations(data, questoes_encontradas)
+            return await self._create_prova_variations(data, questoes_encontradas, professor_id)
 
         # Criar prova única (sem variações)
         prova = Prova(
-            valor_total=data.valor_total,
-            peso_multipla_escolha=data.peso_multipla_escolha,
-            peso_dissertativa=data.peso_dissertativa,
             data_aplicacao=data.data_aplicacao,
+            professor_id=professor_id,  # CRÍTICO: Associar ao professor
             grupo_prova_id=None,
             variacao_numero=1
         )
@@ -120,33 +136,45 @@ class ProvaService:
         )
         self.db.add(prova_turma)
 
-        # Criar ligações com questões
+        # Criar ligações com questões e calcular valores brutos
+        from app.constants.calculo_prova import calcular_valor_bruto_questao
+
         for questao_data in data.questoes:
+            # Buscar questão para obter tipo e nível
+            questao = next(q for q in questoes_encontradas if q.id == questao_data.questao_id)
+
+            # Determinar nível a usar (personalizado ou padrão da questão)
+            nivel_usar = questao_data.nivel_peso_personalizado or questao.nivel_peso
+
+            # Calcular valor bruto
+            valor_bruto = calcular_valor_bruto_questao(questao.tipo_questao, nivel_usar)
+
             questao_prova = QuestoesProva(
                 prova_id=prova.id,
                 questao_id=questao_data.questao_id,
                 ordem_questao=questao_data.ordem_questao,
-                nivel_peso_personalizado=questao_data.nivel_peso_personalizado
+                nivel_peso_personalizado=questao_data.nivel_peso_personalizado,
+                valor_bruto=valor_bruto
             )
             self.db.add(questao_prova)
 
         await self.db.commit()
         await self.db.refresh(prova)
 
-        return await self.get_prova_by_id(prova.id)
+        return await self.get_prova_by_id(prova.id, professor_id)
 
-    async def _create_prova_variations(self, data: ProvaCreate, questoes_encontradas):
+    async def _create_prova_variations(self, data: ProvaCreate, questoes_encontradas, professor_id: int):
         """Cria N variações de uma prova com questões e alternativas embaralhadas."""
+        from app.constants.calculo_prova import calcular_valor_bruto_questao
+
         grupo_id = str(uuid.uuid4())
 
         # Criar cada variação
         for variacao_num in range(1, data.numero_variacoes + 1):
             # Criar prova da variação
             prova = Prova(
-                valor_total=data.valor_total,
-                peso_multipla_escolha=data.peso_multipla_escolha,
-                peso_dissertativa=data.peso_dissertativa,
                 data_aplicacao=data.data_aplicacao,
+                professor_id=professor_id,  # CRÍTICO: Associar ao professor
                 grupo_prova_id=grupo_id,
                 variacao_numero=variacao_num
             )
@@ -164,18 +192,27 @@ class ProvaService:
             # Embaralhar ordem das questões
             questoes_shuffled = random.sample(data.questoes, len(data.questoes))
 
-            # Criar ligações com questões (ordem embaralhada)
+            # Criar ligações com questões (ordem embaralhada) e calcular valores brutos
             for nova_ordem, questao_data in enumerate(questoes_shuffled, start=1):
+                # Buscar questão para obter tipo e nível
+                questao = next(q for q in questoes_encontradas if q.id == questao_data.questao_id)
+
+                # Determinar nível a usar (personalizado ou padrão da questão)
+                nivel_usar = questao_data.nivel_peso_personalizado or questao.nivel_peso
+
+                # Calcular valor bruto
+                valor_bruto = calcular_valor_bruto_questao(questao.tipo_questao, nivel_usar)
+
                 questao_prova = QuestoesProva(
                     prova_id=prova.id,
                     questao_id=questao_data.questao_id,
                     ordem_questao=nova_ordem,  # Nova ordem embaralhada
-                    nivel_peso_personalizado=questao_data.nivel_peso_personalizado
+                    nivel_peso_personalizado=questao_data.nivel_peso_personalizado,
+                    valor_bruto=valor_bruto
                 )
                 self.db.add(questao_prova)
 
                 # Embaralhar alternativas para questões de múltipla escolha
-                questao = next(q for q in questoes_encontradas if q.id == questao_data.questao_id)
                 if questao.tipo_questao == TipoQuestaoEnum.multipla_escolha:
                     await self._shuffle_questao_alternatives(questao.id, prova.id)
 
@@ -189,7 +226,7 @@ class ProvaService:
         )
         primeira_prova = result.scalar_one()
 
-        return await self.get_prova_by_id(primeira_prova.id)
+        return await self.get_prova_by_id(primeira_prova.id, professor_id)
 
     async def _get_questao_alternatives(self, prova_id: int, questao_id: int):
         """
@@ -281,63 +318,52 @@ class ProvaService:
             )
             self.db.add(alternativa_prova)
 
-    async def update_prova(self, prova_id: int, data: ProvaUpdate):
-        """Atualiza uma prova existente (ou todas as variações se for grupo)."""
+    async def update_prova(self, prova_id: int, data: ProvaUpdate, professor_id: int):
+        """Atualiza uma prova existente (ou todas as variações se for grupo).
+
+        Provas são sempre filtradas por professor_id (isolamento de dados).
+        """
         result = await self.db.execute(
-            select(Prova).where(Prova.id == prova_id)
+            select(Prova)
+            .where(Prova.id == prova_id)
+            .where(Prova.professor_id == professor_id)  # CRÍTICO: Isolamento
         )
         prova = result.scalar_one_or_none()
 
         if not prova:
             return None
 
-        # Validar soma de pesos se algum foi alterado
-        if data.peso_multipla_escolha is not None or data.peso_dissertativa is not None:
-            peso_me = data.peso_multipla_escolha if data.peso_multipla_escolha is not None else prova.peso_multipla_escolha
-            peso_dis = data.peso_dissertativa if data.peso_dissertativa is not None else prova.peso_dissertativa
-            soma_pesos = peso_me + peso_dis
-            if abs(soma_pesos - 1.0) > 0.001:
-                raise ValueError(
-                    f'A soma dos pesos deve ser igual a 1.0. '
-                    f'Atual: {soma_pesos:.3f}'
-                )
-
         # Se tem grupo_prova_id, atualizar todas as variações
         if prova.grupo_prova_id:
             result = await self.db.execute(
-                select(Prova).where(Prova.grupo_prova_id == prova.grupo_prova_id)
+                select(Prova)
+                .where(Prova.grupo_prova_id == prova.grupo_prova_id)
+                .where(Prova.professor_id == professor_id)  # CRÍTICO: Isolamento
             )
             todas_variacoes = result.scalars().all()
 
             for variacao in todas_variacoes:
-                if data.valor_total is not None:
-                    variacao.valor_total = data.valor_total
-                if data.peso_multipla_escolha is not None:
-                    variacao.peso_multipla_escolha = data.peso_multipla_escolha
-                if data.peso_dissertativa is not None:
-                    variacao.peso_dissertativa = data.peso_dissertativa
                 if data.data_aplicacao is not None:
                     variacao.data_aplicacao = data.data_aplicacao
         else:
             # Prova única, atualizar normalmente
-            if data.valor_total is not None:
-                prova.valor_total = data.valor_total
-            if data.peso_multipla_escolha is not None:
-                prova.peso_multipla_escolha = data.peso_multipla_escolha
-            if data.peso_dissertativa is not None:
-                prova.peso_dissertativa = data.peso_dissertativa
             if data.data_aplicacao is not None:
                 prova.data_aplicacao = data.data_aplicacao
 
         await self.db.commit()
         await self.db.refresh(prova)
 
-        return await self.get_prova_by_id(prova.id)
+        return await self.get_prova_by_id(prova.id, professor_id)
 
-    async def delete_prova(self, prova_id: int):
-        """Deleta uma prova (ou todas as variações se for grupo)."""
+    async def delete_prova(self, prova_id: int, professor_id: int):
+        """Deleta uma prova (ou todas as variações se for grupo).
+
+        Provas são sempre filtradas por professor_id (isolamento de dados).
+        """
         result = await self.db.execute(
-            select(Prova).where(Prova.id == prova_id)
+            select(Prova)
+            .where(Prova.id == prova_id)
+            .where(Prova.professor_id == professor_id)  # CRÍTICO: Isolamento
         )
         prova = result.scalar_one_or_none()
 
@@ -396,6 +422,7 @@ class ProvaService:
                     'questao_id': questao.id,
                     'ordem_questao': questao_prova.ordem_questao,
                     'nivel_peso_personalizado': questao_prova.nivel_peso_personalizado,
+                    'valor_bruto': float(questao_prova.valor_bruto),
                     'questao': {
                         'id': questao.id,
                         'titulo': questao.titulo,
@@ -429,9 +456,6 @@ class ProvaService:
 
         return {
             'id': prova.id,
-            'valor_total': float(prova.valor_total),
-            'peso_multipla_escolha': float(prova.peso_multipla_escolha),
-            'peso_dissertativa': float(prova.peso_dissertativa),
             'data_aplicacao': prova.data_aplicacao,
             'disciplina_nome': disciplina_nome,
             'turma_nome': turma_nome,
@@ -440,3 +464,188 @@ class ProvaService:
             'variacao_numero': prova.variacao_numero,
             'total_variacoes': total_variacoes
         }
+
+    async def adicionar_questao_prova(
+        self,
+        prova_id: int,
+        questao_id: int,
+        ordem_questao: int,
+        nivel_peso_personalizado: Optional[str] = None
+    ):
+        """
+        Adiciona uma questão a uma prova existente.
+
+        Se a prova possui variações (grupo_prova_id), adiciona a questão em todas as variações.
+
+        Args:
+            prova_id: ID da prova
+            questao_id: ID da questão a adicionar
+            ordem_questao: Ordem da questão na prova
+            nivel_peso_personalizado: Nível de peso personalizado (opcional)
+
+        Returns:
+            QuestoesProva criado
+
+        Raises:
+            ValueError: Se prova ou questão não forem encontradas
+        """
+        from app.constants.calculo_prova import calcular_valor_bruto_questao
+        from app.models.QuestaoModel import NivelPesoEnum
+
+        # Validar se prova existe
+        prova = await self.db.get(Prova, prova_id)
+        if not prova:
+            raise ValueError(f'Prova {prova_id} não encontrada')
+
+        # Validar se questão existe
+        questao = await self.db.get(Questao, questao_id)
+        if not questao:
+            raise ValueError(f'Questão {questao_id} não encontrada')
+
+        # Determinar nível a usar
+        if nivel_peso_personalizado:
+            nivel_usar = NivelPesoEnum(nivel_peso_personalizado)
+        else:
+            nivel_usar = questao.nivel_peso
+
+        # Calcular valor bruto
+        valor_bruto = calcular_valor_bruto_questao(questao.tipo_questao, nivel_usar)
+
+        # Criar associação para a prova principal
+        questao_prova = QuestoesProva(
+            prova_id=prova_id,
+            questao_id=questao_id,
+            ordem_questao=ordem_questao,
+            nivel_peso_personalizado=nivel_peso_personalizado,
+            valor_bruto=valor_bruto
+        )
+        self.db.add(questao_prova)
+
+        # Se prova tem variações, adicionar em todas
+        if prova.grupo_prova_id:
+            result = await self.db.execute(
+                select(Prova)
+                .where(Prova.grupo_prova_id == prova.grupo_prova_id)
+                .where(Prova.id != prova_id)  # Excluir prova atual
+            )
+            outras_variacoes = result.scalars().all()
+
+            for variacao in outras_variacoes:
+                qp_variacao = QuestoesProva(
+                    prova_id=variacao.id,
+                    questao_id=questao_id,
+                    ordem_questao=ordem_questao,  # Mesma ordem
+                    nivel_peso_personalizado=nivel_peso_personalizado,
+                    valor_bruto=valor_bruto
+                )
+                self.db.add(qp_variacao)
+
+        await self.db.commit()
+        await self.db.refresh(questao_prova)
+        return questao_prova
+
+    async def remover_questao_prova(self, questao_prova_id: int) -> bool:
+        """
+        Remove uma questão de uma prova.
+
+        Se a prova possui variações, remove a questão de todas as variações do grupo.
+
+        Args:
+            questao_prova_id: ID do registro QuestoesProva
+
+        Returns:
+            True se removeu com sucesso, False se não encontrou
+        """
+        # Buscar questao_prova
+        questao_prova = await self.db.get(QuestoesProva, questao_prova_id)
+        if not questao_prova:
+            return False
+
+        prova = await self.db.get(Prova, questao_prova.prova_id)
+
+        # Se prova tem variações, remover de todas
+        if prova and prova.grupo_prova_id:
+            result = await self.db.execute(
+                select(QuestoesProva)
+                .where(QuestoesProva.prova_id.in_(
+                    select(Prova.id).where(Prova.grupo_prova_id == prova.grupo_prova_id)
+                ))
+                .where(QuestoesProva.questao_id == questao_prova.questao_id)
+            )
+            questoes_prova_variacoes = result.scalars().all()
+
+            for qp in questoes_prova_variacoes:
+                await self.db.delete(qp)
+        else:
+            await self.db.delete(questao_prova)
+
+        await self.db.commit()
+        return True
+
+    async def atualizar_questao_prova(
+        self,
+        questao_prova_id: int,
+        ordem_questao: Optional[int] = None,
+        nivel_peso_personalizado: Optional[str] = None
+    ):
+        """
+        Atualiza ordem ou nível de uma questão na prova.
+
+        Se o nível for alterado, recalcula o valor_bruto automaticamente.
+
+        Args:
+            questao_prova_id: ID do registro QuestoesProva
+            ordem_questao: Nova ordem (opcional)
+            nivel_peso_personalizado: Novo nível personalizado (opcional)
+
+        Returns:
+            QuestoesProva atualizado ou None se não encontrado
+        """
+        from app.constants.calculo_prova import calcular_valor_bruto_questao
+        from app.models.QuestaoModel import NivelPesoEnum
+
+        questao_prova = await self.db.get(QuestoesProva, questao_prova_id)
+        if not questao_prova:
+            return None
+
+        # Atualizar ordem
+        if ordem_questao is not None:
+            questao_prova.ordem_questao = ordem_questao
+
+        # Atualizar nível e recalcular valor bruto
+        if nivel_peso_personalizado is not None:
+            questao_prova.nivel_peso_personalizado = nivel_peso_personalizado
+
+            # Recalcular valor bruto
+            questao = await self.db.get(Questao, questao_prova.questao_id)
+            if questao:
+                nivel_usar = NivelPesoEnum(nivel_peso_personalizado) if nivel_peso_personalizado else questao.nivel_peso
+                questao_prova.valor_bruto = calcular_valor_bruto_questao(questao.tipo_questao, nivel_usar)
+
+        await self.db.commit()
+        await self.db.refresh(questao_prova)
+        return questao_prova
+
+    async def recalcular_valores_brutos_prova(self, prova_id: int):
+        """
+        Recalcula valores brutos de todas as questões de uma prova.
+
+        Útil para corrigir inconsistências ou após mudanças nas constantes de cálculo.
+
+        Args:
+            prova_id: ID da prova
+        """
+        from app.constants.calculo_prova import calcular_valor_bruto_questao
+
+        result = await self.db.execute(
+            select(QuestoesProva).where(QuestoesProva.prova_id == prova_id)
+        )
+        questoes_prova = result.scalars().all()
+
+        for qp in questoes_prova:
+            questao = await self.db.get(Questao, qp.questao_id)
+            if questao:
+                nivel_usar = qp.nivel_peso_personalizado or questao.nivel_peso
+                qp.valor_bruto = calcular_valor_bruto_questao(questao.tipo_questao, nivel_usar)
+
+        await self.db.commit()

@@ -28,6 +28,12 @@ final provasPorTurmaProvider = FutureProvider.family<List<Prova>, int>((ref, tur
   return await service.getProvas(turmaId: turmaId);
 });
 
+/// Provider que busca todas as variações de um grupo de provas.
+final variacoesGrupoProvider = FutureProvider.family<List<Prova>, String>((ref, grupoProvaId) async {
+  final service = ref.watch(provaServiceProvider);
+  return await service.getProvas(grupoProvaId: grupoProvaId);
+});
+
 /// Provider para invalidar a lista de provas (força refresh).
 void invalidarProvas(WidgetRef ref) {
   ref.invalidate(provasProvider);
@@ -36,4 +42,17 @@ void invalidarProvas(WidgetRef ref) {
 /// Provider para invalidar uma prova específica (força refresh).
 void invalidarProva(WidgetRef ref, int id) {
   ref.invalidate(provaPorIdProvider(id));
+}
+
+/// Provider que busca cálculo detalhado de uma prova.
+///
+/// Retorna valores brutos, total bruto possível e fator de normalização.
+final calculoProvaProvider = FutureProvider.family<ProvaCalculo, int>((ref, provaId) async {
+  final service = ref.watch(provaServiceProvider);
+  return await service.getCalculoProva(provaId);
+});
+
+/// Provider para invalidar o cálculo de uma prova (força refresh).
+void invalidarCalculoProva(WidgetRef ref, int provaId) {
+  ref.invalidate(calculoProvaProvider(provaId));
 }
