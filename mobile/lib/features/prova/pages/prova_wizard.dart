@@ -16,9 +16,9 @@ import 'package:donaduzzi_corrige/features/prova/pages/importar_questoes_page.da
 import 'package:donaduzzi_corrige/features/prova/services/prova_service.dart';
 import 'package:donaduzzi_corrige/features/prova/providers/prova_provider.dart';
 
-/// Wizard para criar uma prova (processo de 3 etapas).
+/// Wizard para criar uma prova (processo de 2 etapas).
 ///
-/// Permite configurar informações da prova, selecionar questões e pré-visualizar.
+/// Permite configurar informações da prova e selecionar questões.
 class ProvaWizardPage extends ConsumerStatefulWidget {
   const ProvaWizardPage({super.key});
 
@@ -34,9 +34,6 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
   Disciplina? _selectedDisciplina;
   Turma? _selectedTurma;
   DateTime _selectedDate = DateTime.now();
-  final _valorTotalController = TextEditingController(text: '10.0');
-  final _pesoMultiplaEscolhaController = TextEditingController(text: '0.4');
-  final _pesoDissertativaController = TextEditingController(text: '0.6');
   int _numeroVariacoes = 1;
 
   // Step 1: lista de questões selecionadas
@@ -45,48 +42,13 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
   // Validação simples do step 0
   bool get _step1Valid =>
       _selectedDisciplina != null &&
-      _selectedTurma != null &&
-      _isValidValorTotal() &&
-      _isValidPesos();
-
-  bool _isValidValorTotal() {
-    final valor = double.tryParse(_valorTotalController.text);
-    return valor != null && valor > 0;
-  }
-
-  bool _isValidPesos() {
-    final pesoME = double.tryParse(_pesoMultiplaEscolhaController.text);
-    final pesoDiss = double.tryParse(_pesoDissertativaController.text);
-
-    if (pesoME == null || pesoDiss == null) return false;
-    if (pesoME < 0 || pesoME > 1) return false;
-    if (pesoDiss < 0 || pesoDiss > 1) return false;
-
-    // Soma deve ser 1.0 (com tolerância de 0.001)
-    final soma = pesoME + pesoDiss;
-    return (soma - 1.0).abs() < 0.001;
-  }
-
-  @override
-  void dispose() {
-    _valorTotalController.dispose();
-    _pesoMultiplaEscolhaController.dispose();
-    _pesoDissertativaController.dispose();
-    super.dispose();
-  }
+      _selectedTurma != null;
 
   void _next() {
     if (_step == 0 && !_step1Valid) {
       String mensagem = 'Preencha todos os campos corretamente:\n';
       if (_selectedDisciplina == null) mensagem += '- Disciplina\n';
       if (_selectedTurma == null) mensagem += '- Turma\n';
-      if (!_isValidValorTotal()) mensagem += '- Valor total inválido\n';
-      if (!_isValidPesos()) {
-        final pesoME = double.tryParse(_pesoMultiplaEscolhaController.text) ?? 0;
-        final pesoDiss = double.tryParse(_pesoDissertativaController.text) ?? 0;
-        final soma = pesoME + pesoDiss;
-        mensagem += '- Soma dos pesos deve ser 1.0 (atual: ${soma.toStringAsFixed(2)})\n';
-      }
       _showMessage(mensagem);
       return;
     }
@@ -94,7 +56,7 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
       _showMessage('Adicione pelo menos uma questão à prova.');
       return;
     }
-    if (_step < 2) setState(() => _step++);
+    if (_step < 1) setState(() => _step++);
   }
 
   void _prev() {
@@ -179,9 +141,6 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
       }).toList();
 
       final provaCreate = ProvaCreate(
-        valorTotal: double.parse(_valorTotalController.text),
-        pesoMultiplaEscolha: double.parse(_pesoMultiplaEscolhaController.text),
-        pesoDissertativa: double.parse(_pesoDissertativaController.text),
         dataAplicacao: _selectedDate,
         turmaId: _selectedTurma!.id,
         questoes: questoes,
@@ -207,8 +166,8 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
         await Future.delayed(const Duration(milliseconds: 1500));
 
         if (mounted) {
-          // Fecha o diálogo de sucesso
-          Navigator.of(context).pop();
+          // Fecha o diálogo de sucesso (usa rootNavigator porque está dentro de tab)
+          Navigator.of(context, rootNavigator: true).pop();
           // Aguarda um pouco e fecha a página do wizard
           await Future.delayed(const Duration(milliseconds: 100));
           if (mounted) {
@@ -298,10 +257,54 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
     );
   }
 
+  /// Calcula valores brutos em tempo real com base nas questões selecionadas.
+  Map<String, double> _calcularValoresBrutos() {
+    if (_selectedQuestions.isEmpty) {
+      return {
+        'totalBruto': 0.0,
+        'fatorNormalizacao': 0.0,
+      };
+    }
+
+    double totalBruto = 0.0;
+
+    // Constantes de cálculo (replicando a lógica do backend)
+    const pesoBase = {
+      'dissertativa': 1.0,
+      'multipla_escolha': 0.5,
+    };
+
+    const multiplicadores = {
+      'baixo': 0.8,
+      'medio': 1.0,
+      'alto': 1.4,
+    };
+
+    for (final questao in _selectedQuestions) {
+      final tipo = questao.tipoQuestao == TipoQuestao.dissertativa
+          ? 'dissertativa'
+          : 'multipla_escolha';
+      final nivel = questao.nivelPeso.value; // 'baixo', 'medio' ou 'alto'
+
+      final peso = pesoBase[tipo]!;
+      final multiplicador = multiplicadores[nivel]!;
+      final valorBruto = peso * multiplicador;
+
+      totalBruto += valorBruto;
+    }
+
+    final fatorNormalizacao = totalBruto > 0 ? 10.0 / totalBruto : 0.0;
+
+    return {
+      'totalBruto': totalBruto,
+      'fatorNormalizacao': fatorNormalizacao,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = ref.colors;
-    final steps = ['Informações', 'Selecionar Questões', 'Pré-visualizar'];
+    final steps = ['Informações', 'Selecionar Questões'];
 
     return AppPageScaffold(
       title: 'Criar Prova',
@@ -362,8 +365,6 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
                 _buildStep1(),
                 // STEP 1: Selecionar/editar questões
                 _buildStep2(),
-                // STEP 2: Preview
-                _buildStep3(),
               ],
             ),
           ),
@@ -387,11 +388,11 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
                 if (_step > 0) const SizedBox(width: 12),
                 Expanded(
                   child: CupertinoButton.filled(
-                    onPressed: _isSaving ? null : (_step == 2 ? _saveProva : _next),
+                    onPressed: _isSaving ? null : (_step == 1 ? _saveProva : _next),
                     child: _isSaving
                         ? const CupertinoActivityIndicator(color: CupertinoColors.white)
                         : Text(
-                            _step == 2 ? 'Salvar' : 'Próximo',
+                            _step == 1 ? 'Salvar' : 'Próximo',
                             style: const TextStyle(color: CupertinoColors.white),
                           ),
                   ),
@@ -486,72 +487,36 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
               _buildTurmaSelector(),
 
               const SizedBox(height: 16),
-              Text(
-                'Valor Total da Prova',
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: colors.text,
-                ),
-              ),
-              const SizedBox(height: 8),
-              CupertinoTextField(
-                controller: _valorTotalController,
-                placeholder: '10.0',
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                style: TextStyle(color: colors.text),
+              // Informação sobre o valor da prova
+              Container(
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: colors.surface,
+                  color: colors.primary.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: colors.primary.withValues(alpha: 0.18)),
+                  border: Border.all(color: colors.primary.withValues(alpha: 0.2)),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                child: Row(
+                  children: [
+                    Icon(
+                      PhosphorIconsRegular.info,
+                      color: colors.primary,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Todas as provas sempre valem 10 pontos. O valor de cada questão é calculado automaticamente com base no tipo e nível de dificuldade.',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: colors.text.withValues(alpha: 0.85),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
 
-              const SizedBox(height: 12),
-              Text(
-                'Peso Múltipla Escolha',
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: colors.text,
-                ),
-              ),
-              const SizedBox(height: 8),
-              CupertinoTextField(
-                controller: _pesoMultiplaEscolhaController,
-                placeholder: '0.4',
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                style: TextStyle(color: colors.text),
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: colors.primary.withValues(alpha: 0.18)),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-              ),
-
-              const SizedBox(height: 12),
-              Text(
-                'Peso Dissertativa',
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: colors.text,
-                ),
-              ),
-              const SizedBox(height: 8),
-              CupertinoTextField(
-                controller: _pesoDissertativaController,
-                placeholder: '0.6',
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                style: TextStyle(color: colors.text),
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: colors.primary.withValues(alpha: 0.18)),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-              ),
-
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               Text(
                 'Data da prova',
                 style: TextStyle(
@@ -881,6 +846,9 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
   Widget _buildStep2() {
     final colors = ref.colors;
 
+    // Calcular valores brutos em tempo real
+    final calculo = _calcularValoresBrutos();
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
@@ -895,6 +863,87 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
             ),
           ),
           const SizedBox(height: 10),
+
+          // Cálculo em tempo real
+          if (_selectedQuestions.isNotEmpty) ...[
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: colors.primary.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: colors.primary.withValues(alpha: 0.2)),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Total Bruto:',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: colors.text,
+                        ),
+                      ),
+                      Text(
+                        (calculo['totalBruto'] ?? 0.0).toStringAsFixed(2),
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: colors.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Fator Normalização:',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: colors.text.withValues(alpha: 0.7),
+                        ),
+                      ),
+                      Text(
+                        '${(calculo['fatorNormalizacao'] ?? 0.0).toStringAsFixed(4)}x',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: colors.text.withValues(alpha: 0.7),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Nota Final:',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: colors.text,
+                        ),
+                      ),
+                      Text(
+                        '10.00 pontos',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: colors.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+
           // Ações
           Row(
             children: [
@@ -948,130 +997,4 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
     );
   }
 
-  /// STEP 2: Visualizar (preview).
-  Widget _buildStep3() {
-    final colors = ref.colors;
-    final disciplina = _selectedDisciplina?.nome ?? '—';
-    final turma = _selectedTurma?.descricao ?? '—';
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        children: [
-          const SizedBox(height: 8),
-          Text(
-            'Pré-visualização da Prova',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: colors.text,
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // Informações resumidas da prova
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: colors.border.withOpacity(0.5),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      PhosphorIconsFill.fileText,
-                      color: colors.primary,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        '$disciplina - $turma',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: colors.text,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Data: ${_selectedDate.day.toString().padLeft(2, '0')}/${_selectedDate.month.toString().padLeft(2, '0')}/${_selectedDate.year}',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: colors.muted,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${_selectedQuestions.length} questão${_selectedQuestions.length != 1 ? 'ões' : ''}',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: colors.muted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          // PDF Preview Placeholder
-          Expanded(
-            child: Container(
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: colors.border,
-                  width: 1,
-                ),
-              ),
-              child: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      PhosphorIconsRegular.fileText,
-                      size: 64,
-                      color: colors.muted,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Visualização PDF',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                        color: colors.muted,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 40),
-                      child: Text(
-                        'A pré-visualização em PDF será implementada em breve',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: colors.muted,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
