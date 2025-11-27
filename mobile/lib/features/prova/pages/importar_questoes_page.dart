@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -27,6 +29,13 @@ class ImportarQuestoesPage extends ConsumerStatefulWidget {
 class _ImportarQuestoesPageState extends ConsumerState<ImportarQuestoesPage> {
   final List<Questao> _selectedQuestions = [];
   String _searchQuery = '';
+  Timer? _dialogTimer;
+
+  @override
+  void dispose() {
+    _dialogTimer?.cancel();
+    super.dispose();
+  }
 
   void _onSearchChanged(String query) {
     setState(() {
@@ -35,14 +44,48 @@ class _ImportarQuestoesPageState extends ConsumerState<ImportarQuestoesPage> {
   }
 
   void _addQuestion(Questao questao) {
+    // Cancelar timer anterior se existir
+    _dialogTimer?.cancel();
+
+    // Verificar se questão já está selecionada
+    if (_isSelected(questao)) {
+      // Mostrar diálogo de aviso para duplicata
+      showCupertinoDialog<void>(
+        context: context,
+        barrierDismissible: false, // Impede fechar clicando fora para evitar race condition
+        builder: (dialogContext) => CupertinoAlertDialog(
+          content: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                PhosphorIconsFill.warning,
+                color: CupertinoColors.systemOrange,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              const Text('Questão já selecionada'),
+            ],
+          ),
+        ),
+      );
+
+      // Fecha o diálogo automaticamente após 1.5 segundos
+      _dialogTimer = Timer(const Duration(milliseconds: 1500), () {
+        if (mounted) {
+          Navigator.of(context, rootNavigator: true).pop();
+        }
+      });
+      return;
+    }
+
     setState(() {
       _selectedQuestions.add(questao);
     });
 
-    // Feedback visual
+    // Feedback visual de sucesso
     showCupertinoDialog<void>(
       context: context,
-      barrierDismissible: true,
+      barrierDismissible: false, // Impede fechar clicando fora para evitar race condition
       builder: (dialogContext) => CupertinoAlertDialog(
         content: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -60,7 +103,7 @@ class _ImportarQuestoesPageState extends ConsumerState<ImportarQuestoesPage> {
     );
 
     // Fecha o diálogo automaticamente após 1 segundo
-    Future.delayed(const Duration(seconds: 1), () {
+    _dialogTimer = Timer(const Duration(seconds: 1), () {
       if (mounted) {
         Navigator.of(context, rootNavigator: true).pop();
       }
