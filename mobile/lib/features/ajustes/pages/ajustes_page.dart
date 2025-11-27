@@ -8,6 +8,8 @@ import 'package:donaduzzi_corrige/core/theme/theme_provider.dart';
 import 'package:donaduzzi_corrige/core/network/auth_middleware.dart';
 import 'package:donaduzzi_corrige/core/providers/user_provider.dart';
 import 'package:donaduzzi_corrige/features/ajustes/providers/mobile_data_provider.dart';
+import 'package:donaduzzi_corrige/features/prova/providers/prova_provider.dart';
+import 'package:donaduzzi_corrige/features/questoes/providers/questoes_provider.dart';
 
 class AjustesPage extends ConsumerWidget {
   const AjustesPage({super.key});
@@ -279,6 +281,11 @@ class _LogoutButton extends ConsumerWidget {
 
               // Limpa os dados do usuário
               await ref.read(userProvider.notifier).clearUser();
+
+              // CRÍTICO: Invalida TODOS os providers de dados para limpar cache
+              // Isso garante que ao fazer login com outra conta, os dados sejam recarregados
+              ref.invalidate(provasProvider);
+              ref.invalidate(disciplinasProvider);
 
               // Navega para a tela de login usando o Navigator RAIZ e limpa o histórico
               // IMPORTANTE: rootNavigator: true é necessário porque estamos dentro de uma tab

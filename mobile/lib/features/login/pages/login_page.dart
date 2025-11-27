@@ -10,6 +10,8 @@ import 'package:donaduzzi_corrige/core/utils/color_utils.dart';
 import 'package:donaduzzi_corrige/core/network/auth_middleware.dart';
 import 'package:donaduzzi_corrige/core/providers/user_provider.dart';
 import 'package:donaduzzi_corrige/features/login/services/auth_service.dart';
+import 'package:donaduzzi_corrige/features/prova/providers/prova_provider.dart';
+import 'package:donaduzzi_corrige/features/questoes/providers/questoes_provider.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -71,6 +73,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
       // Salvar dados do usuário usando UserNotifier
       await ref.read(userProvider.notifier).setUser(response.user);
+
+      // CRÍTICO: Invalida TODOS os providers de dados para limpar cache de usuário anterior
+      // Isso garante que os dados do novo usuário sejam carregados do servidor
+      ref.invalidate(provasProvider);
+      ref.invalidate(disciplinasProvider);
 
       if (!mounted) return;
 
