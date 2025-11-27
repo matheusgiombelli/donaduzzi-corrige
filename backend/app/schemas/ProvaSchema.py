@@ -15,34 +15,10 @@ class QuestaoProvaCreate(BaseModel):
         return v
 
 class ProvaCreate(BaseModel):
-    valor_total: float
-    peso_multipla_escolha: float
-    peso_dissertativa: float
     data_aplicacao: Optional[date] = None
     turma_id: int
     questoes: List[QuestaoProvaCreate]
     numero_variacoes: int = 1  # Número de variações a criar (1 = sem variações)
-
-    @field_validator('valor_total')
-    @classmethod
-    def validate_valor_total(cls, v):
-        if v <= 0:
-            raise ValueError('Valor total deve ser maior que 0')
-        return v
-
-    @field_validator('peso_multipla_escolha')
-    @classmethod
-    def validate_peso_me(cls, v):
-        if v < 0 or v > 1:
-            raise ValueError('Peso de múltipla escolha deve estar entre 0 e 1')
-        return v
-
-    @field_validator('peso_dissertativa')
-    @classmethod
-    def validate_peso_dis(cls, v):
-        if v < 0 or v > 1:
-            raise ValueError('Peso dissertativa deve estar entre 0 e 1')
-        return v
 
     @field_validator('questoes')
     @classmethod
@@ -67,6 +43,7 @@ class QuestaoProvaResponse(BaseModel):
     questao_id: int
     ordem_questao: int
     nivel_peso_personalizado: Optional[str] = None
+    valor_bruto: float  # Valor bruto da questão na prova
     questao: dict  # QuestaoResponse simplificado
 
     class Config:
@@ -74,9 +51,6 @@ class QuestaoProvaResponse(BaseModel):
 
 class ProvaResponse(BaseModel):
     id: int
-    valor_total: float
-    peso_multipla_escolha: float
-    peso_dissertativa: float
     data_aplicacao: Optional[date] = None
     disciplina_nome: str
     turma_nome: str
@@ -89,28 +63,23 @@ class ProvaResponse(BaseModel):
         from_attributes = True
 
 class ProvaUpdate(BaseModel):
-    valor_total: Optional[float] = None
-    peso_multipla_escolha: Optional[float] = None
-    peso_dissertativa: Optional[float] = None
     data_aplicacao: Optional[date] = None
 
-    @field_validator('valor_total')
-    @classmethod
-    def validate_valor_total(cls, v):
-        if v is not None and v <= 0:
-            raise ValueError('Valor total deve ser maior que 0')
-        return v
+# Schemas para cálculo de nota normalizada
+class QuestaoCalculoResponse(BaseModel):
+    questao_id: int
+    titulo: str
+    tipo_questao: str
+    nivel_peso: str
+    valor_bruto: float
 
-    @field_validator('peso_multipla_escolha')
-    @classmethod
-    def validate_peso_me(cls, v):
-        if v is not None and (v < 0 or v > 1):
-            raise ValueError('Peso de múltipla escolha deve estar entre 0 e 1')
-        return v
+class ProvaCalculoResponse(BaseModel):
+    prova_id: int
+    questoes: List[QuestaoCalculoResponse]
+    total_bruto_possivel: float
+    fator_normalizacao: float  # 10 / total_bruto_possivel
 
-    @field_validator('peso_dissertativa')
-    @classmethod
-    def validate_peso_dis(cls, v):
-        if v is not None and (v < 0 or v > 1):
-            raise ValueError('Peso dissertativa deve estar entre 0 e 1')
-        return v
+# Schema para edição de questões em prova existente
+class QuestaoProvaUpdate(BaseModel):
+    ordem_questao: Optional[int] = None
+    nivel_peso_personalizado: Optional[str] = None

@@ -1,6 +1,6 @@
 from app.database import Base
 import enum
-from sqlalchemy import Column, Integer, ForeignKey, Enum, SmallInteger, UniqueConstraint, CheckConstraint
+from sqlalchemy import Column, Integer, ForeignKey, Enum, SmallInteger, Numeric, UniqueConstraint, CheckConstraint
 from sqlalchemy.orm import relationship
 
 class NivelPesoEnum(enum.Enum):
@@ -16,6 +16,7 @@ class QuestoesProva(Base):
     questao_id = Column(Integer, ForeignKey('questao.id', ondelete="RESTRICT"), nullable=False)
     ordem_questao = Column(SmallInteger, nullable=False)
     nivel_peso_personalizado = Column(Enum(NivelPesoEnum), nullable=True)
+    valor_bruto = Column(Numeric(5, 2), nullable=False)
 
     # Relationships
     prova = relationship("Prova", back_populates="questoes_prova")
