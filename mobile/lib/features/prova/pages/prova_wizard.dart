@@ -96,7 +96,15 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
     );
 
     if (questao != null) {
-      setState(() => _selectedQuestions.add(questao));
+      // Verificar se questão já existe na lista (por ID)
+      if (_selectedQuestions.any((q) => q.id == questao.id)) {
+        _showMessage('Esta questão já foi adicionada à prova.');
+        return;
+      }
+
+      setState(() {
+        _selectedQuestions.add(questao);
+      });
     }
   }
 
@@ -116,7 +124,26 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
     );
 
     if (questions != null && questions.isNotEmpty) {
-      setState(() => _selectedQuestions.addAll(questions));
+      // Filtrar questões que já existem na lista
+      final questoesNovas = questions.where((q) {
+        return !_selectedQuestions.any((existing) => existing.id == q.id);
+      }).toList();
+
+      if (questoesNovas.isEmpty) {
+        _showMessage('Todas as questões selecionadas já estão na prova.');
+        return;
+      }
+
+      // Avisar se algumas questões foram ignoradas
+      if (questoesNovas.length < questions.length) {
+        final ignoradas = questions.length - questoesNovas.length;
+        _showMessage(
+          '$ignoradas questão${ignoradas > 1 ? 'ões' : ''} já estava${ignoradas > 1 ? 'm' : ''} '
+          'na prova e foi${ignoradas > 1 ? 'ram' : ''} ignorada${ignoradas > 1 ? 's' : ''}.',
+        );
+      }
+
+      setState(() => _selectedQuestions.addAll(questoesNovas));
     }
   }
 
