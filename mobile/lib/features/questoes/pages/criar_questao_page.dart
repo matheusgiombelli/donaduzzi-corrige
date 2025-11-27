@@ -174,11 +174,11 @@ class _CriarQuestaoPageState extends ConsumerState<CriarQuestaoPage> {
         // Se forneceu callback onSuccess, chama ele
         if (widget.onSuccess != null) {
           widget.onSuccess!(questao);
-          Navigator.of(context).pop();
-        } else {
-          // Senão, mostra sucesso e volta
-          _showSuccessDialog();
         }
+
+        // Sempre retorna a questão via Navigator.pop
+        // IMPORTANTE: Usar rootNavigator: false para corresponder ao push
+        Navigator.of(context, rootNavigator: false).pop(questao);
       }
     } on QuestaoException catch (e) {
       if (mounted) {

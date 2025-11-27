@@ -86,11 +86,11 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
     }
 
     // Navega para o formulário unificado de criar questão
-    final questao = await Navigator.of(context).push<Questao>(
+    // IMPORTANTE: Usar rootNavigator: false para manter no contexto correto
+    final questao = await Navigator.of(context, rootNavigator: false).push<Questao>(
       CupertinoPageRoute(
         builder: (_) => CriarQuestaoPage(
           disciplina: _selectedDisciplina,
-          onSuccess: (questao) => questao, // Retorna a questão criada
         ),
       ),
     );
