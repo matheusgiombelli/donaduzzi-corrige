@@ -3,11 +3,9 @@ import 'package:donaduzzi_corrige/features/questoes/models/questao.dart';
 /// Model para Prova.
 ///
 /// Representa uma prova do sistema com suas questões associadas.
+/// Todas as provas sempre valem 10 pontos (normalizado).
 class Prova {
   final int id;
-  final double valorTotal;
-  final double pesoMultiplaEscolha;
-  final double pesoDissertativa;
   final DateTime dataAplicacao;
   final String disciplinaNome;
   final String turmaNome;
@@ -18,9 +16,6 @@ class Prova {
 
   const Prova({
     required this.id,
-    required this.valorTotal,
-    required this.pesoMultiplaEscolha,
-    required this.pesoDissertativa,
     required this.dataAplicacao,
     required this.disciplinaNome,
     required this.turmaNome,
@@ -42,18 +37,6 @@ class Prova {
       // Layer 1: Validate required fields exist and are not null
       if (!json.containsKey('id') || json['id'] == null) {
         throw Exception('Campo id não encontrado ou é null');
-      }
-
-      if (!json.containsKey('valor_total') || json['valor_total'] == null) {
-        throw Exception('Campo valor_total não encontrado ou é null');
-      }
-
-      if (!json.containsKey('peso_multipla_escolha') || json['peso_multipla_escolha'] == null) {
-        throw Exception('Campo peso_multipla_escolha não encontrado ou é null');
-      }
-
-      if (!json.containsKey('peso_dissertativa') || json['peso_dissertativa'] == null) {
-        throw Exception('Campo peso_dissertativa não encontrado ou é null');
       }
 
       if (!json.containsKey('data_aplicacao') || json['data_aplicacao'] == null) {
@@ -86,9 +69,6 @@ class Prova {
       // Layer 3: Parse with validated data
       return Prova(
         id: json['id'] as int,
-        valorTotal: (json['valor_total'] as num).toDouble(),
-        pesoMultiplaEscolha: (json['peso_multipla_escolha'] as num).toDouble(),
-        pesoDissertativa: (json['peso_dissertativa'] as num).toDouble(),
         dataAplicacao: DateTime.parse(json['data_aplicacao'] as String),
         disciplinaNome: json['disciplina_nome'] as String,
         turmaNome: json['turma_nome'] as String,
@@ -106,9 +86,6 @@ class Prova {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
-      'valor_total': valorTotal,
-      'peso_multipla_escolha': pesoMultiplaEscolha,
-      'peso_dissertativa': pesoDissertativa,
       'data_aplicacao': dataAplicacao.toIso8601String(),
       'disciplina_nome': disciplinaNome,
       'turma_nome': turmaNome,
@@ -122,9 +99,6 @@ class Prova {
   /// Cria uma cópia do objeto com campos opcionalmente substituídos.
   Prova copyWith({
     int? id,
-    double? valorTotal,
-    double? pesoMultiplaEscolha,
-    double? pesoDissertativa,
     DateTime? dataAplicacao,
     String? disciplinaNome,
     String? turmaNome,
@@ -135,9 +109,6 @@ class Prova {
   }) {
     return Prova(
       id: id ?? this.id,
-      valorTotal: valorTotal ?? this.valorTotal,
-      pesoMultiplaEscolha: pesoMultiplaEscolha ?? this.pesoMultiplaEscolha,
-      pesoDissertativa: pesoDissertativa ?? this.pesoDissertativa,
       dataAplicacao: dataAplicacao ?? this.dataAplicacao,
       disciplinaNome: disciplinaNome ?? this.disciplinaNome,
       turmaNome: turmaNome ?? this.turmaNome,
@@ -152,7 +123,7 @@ class Prova {
   String exportarComoTexto() {
     final buffer = StringBuffer();
     buffer.writeln('Prova: $disciplinaNome - $turmaNome - ${_formatarData(dataAplicacao)}');
-    buffer.writeln('Valor Total: $valorTotal pontos');
+    buffer.writeln('Valor Total: 10.00 pontos (normalizado)');
     buffer.writeln('-------------------------------');
 
     for (var i = 0; i < questoes.length; i++) {
@@ -184,7 +155,7 @@ class Prova {
 
   @override
   String toString() =>
-      'Prova(id: $id, disciplina: $disciplinaNome, turma: $turmaNome, questoes: ${questoes.length}, valorTotal: $valorTotal, variacao: $variacaoLabel/$totalVariacoes)';
+      'Prova(id: $id, disciplina: $disciplinaNome, turma: $turmaNome, questoes: ${questoes.length}, variacao: $variacaoLabel/$totalVariacoes)';
 
   @override
   bool operator ==(Object other) {
@@ -204,9 +175,6 @@ class Prova {
     }
 
     return id == other.id &&
-        valorTotal == other.valorTotal &&
-        pesoMultiplaEscolha == other.pesoMultiplaEscolha &&
-        pesoDissertativa == other.pesoDissertativa &&
         disciplinaNome == other.disciplinaNome &&
         turmaNome == other.turmaNome &&
         dataAplicacao == other.dataAplicacao &&
@@ -216,9 +184,6 @@ class Prova {
   @override
   int get hashCode => Object.hash(
         id,
-        valorTotal,
-        pesoMultiplaEscolha,
-        pesoDissertativa,
         disciplinaNome,
         turmaNome,
         dataAplicacao,
@@ -226,12 +191,13 @@ class Prova {
       );
 }
 
-/// Questão dentro de uma prova com ordem e peso personalizado.
+/// Questão dentro de uma prova com ordem, peso personalizado e valor bruto.
 class QuestaoProva {
   final int id;
   final int questaoId;
   final int ordem;
   final String? nivelPesoPersonalizado;
+  final double valorBruto; // Valor bruto da questão (calculado no backend)
   final Questao questao;
 
   const QuestaoProva({
@@ -239,6 +205,7 @@ class QuestaoProva {
     required this.questaoId,
     required this.ordem,
     this.nivelPesoPersonalizado,
+    required this.valorBruto,
     required this.questao,
   });
 
@@ -260,11 +227,16 @@ class QuestaoProva {
         throw Exception('Campo questao não encontrado ou é null');
       }
 
+      if (!json.containsKey('valor_bruto') || json['valor_bruto'] == null) {
+        throw Exception('Campo valor_bruto não encontrado ou é null');
+      }
+
       return QuestaoProva(
         id: json['id'] as int,
         questaoId: json['questao_id'] as int,
         ordem: json['ordem_questao'] as int,
         nivelPesoPersonalizado: json['nivel_peso_personalizado'] as String?,
+        valorBruto: (json['valor_bruto'] as num).toDouble(),
         questao: Questao.fromJson(json['questao'] as Map<String, dynamic>),
       );
     } catch (e) {
@@ -278,6 +250,7 @@ class QuestaoProva {
       'questao_id': questaoId,
       'ordem_questao': ordem,
       'nivel_peso_personalizado': nivelPesoPersonalizado,
+      'valor_bruto': valorBruto,
       'questao': questao.toJson(),
     };
   }
@@ -294,4 +267,78 @@ class QuestaoProva {
 
   @override
   int get hashCode => Object.hash(id, questaoId, ordem, questao);
+}
+
+/// DTOs para cálculo de nota normalizada
+
+/// Cálculo detalhado de uma questão na prova.
+class QuestaoCalculo {
+  final int questaoId;
+  final String titulo;
+  final String tipoQuestao;
+  final String nivelPeso;
+  final double valorBruto;
+
+  const QuestaoCalculo({
+    required this.questaoId,
+    required this.titulo,
+    required this.tipoQuestao,
+    required this.nivelPeso,
+    required this.valorBruto,
+  });
+
+  factory QuestaoCalculo.fromJson(Map<String, dynamic> json) {
+    return QuestaoCalculo(
+      questaoId: json['questao_id'] as int,
+      titulo: json['titulo'] as String,
+      tipoQuestao: json['tipo_questao'] as String,
+      nivelPeso: json['nivel_peso'] as String,
+      valorBruto: (json['valor_bruto'] as num).toDouble(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'questao_id': questaoId,
+      'titulo': titulo,
+      'tipo_questao': tipoQuestao,
+      'nivel_peso': nivelPeso,
+      'valor_bruto': valorBruto,
+    };
+  }
+}
+
+/// Cálculo completo de uma prova (total bruto e fator de normalização).
+class ProvaCalculo {
+  final int provaId;
+  final List<QuestaoCalculo> questoes;
+  final double totalBrutoPossivel;
+  final double fatorNormalizacao; // 10 / totalBrutoPossivel
+
+  const ProvaCalculo({
+    required this.provaId,
+    required this.questoes,
+    required this.totalBrutoPossivel,
+    required this.fatorNormalizacao,
+  });
+
+  factory ProvaCalculo.fromJson(Map<String, dynamic> json) {
+    return ProvaCalculo(
+      provaId: json['prova_id'] as int,
+      questoes: (json['questoes'] as List)
+          .map((q) => QuestaoCalculo.fromJson(q as Map<String, dynamic>))
+          .toList(),
+      totalBrutoPossivel: (json['total_bruto_possivel'] as num).toDouble(),
+      fatorNormalizacao: (json['fator_normalizacao'] as num).toDouble(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'prova_id': provaId,
+      'questoes': questoes.map((q) => q.toJson()).toList(),
+      'total_bruto_possivel': totalBrutoPossivel,
+      'fator_normalizacao': fatorNormalizacao,
+    };
+  }
 }
