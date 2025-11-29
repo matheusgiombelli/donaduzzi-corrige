@@ -635,19 +635,11 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
                   color: colors.text,
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                'Crie diferentes versões da prova com questões e alternativas embaralhadas',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: colors.muted,
-                ),
-              ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
 
               // Picker de número de variações
               CupertinoButton(
-                padding: const EdgeInsets.symmetric(vertical: 14),
+                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
                 color: colors.surface,
                 onPressed: () {
                   showCupertinoModalPopup<void>(
@@ -721,7 +713,7 @@ class _ProvaWizardPageState extends ConsumerState<ProvaWizardPage> {
                   children: [
                     Text(
                       _numeroVariacoes == 1
-                          ? '1 variação (sem embaralhamento)'
+                          ? '1 variação'
                           : '$_numeroVariacoes variações',
                       style: TextStyle(
                         fontSize: 16,
