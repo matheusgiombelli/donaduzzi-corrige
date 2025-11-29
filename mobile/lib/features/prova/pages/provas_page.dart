@@ -694,7 +694,9 @@ class _ProvaCardState extends ConsumerState<_ProvaCard> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${widget.prova.questoes.length} questão${widget.prova.questoes.length != 1 ? 'ões' : ''}',
+                    widget.prova.questoes.length == 1
+                        ? '1 questão'
+                        : '${widget.prova.questoes.length} questões',
                     style: TextStyle(
                       fontSize: 14,
                       color: colors.muted,
