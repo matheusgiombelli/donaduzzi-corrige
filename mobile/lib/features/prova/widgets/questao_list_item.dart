@@ -104,7 +104,7 @@ class QuestaoListItem extends ConsumerWidget {
                       onPressed: onEdit,
                       child: Icon(
                         PhosphorIconsRegular.pencilSimple,
-                        color: colors.primary,
+                        color: colors.muted,
                         size: 20,
                       ),
                     ),
