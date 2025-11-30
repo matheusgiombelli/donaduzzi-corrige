@@ -4,17 +4,18 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import 'package:donaduzzi_corrige/core/theme/theme_extensions.dart';
 import 'package:donaduzzi_corrige/core/widgets/scaffolds.dart';
-import 'package:donaduzzi_corrige/features/questoes/models/questao.dart';
+import 'package:donaduzzi_corrige/features/home/providers/statistics_provider.dart';
+import 'package:donaduzzi_corrige/features/prova/models/prova_model.dart';
+import 'package:donaduzzi_corrige/features/prova/pages/importar_questoes_page.dart';
+import 'package:donaduzzi_corrige/features/prova/providers/prova_provider.dart';
+import 'package:donaduzzi_corrige/features/prova/services/prova_service.dart';
+import 'package:donaduzzi_corrige/features/prova/widgets/questao_list_item.dart';
 import 'package:donaduzzi_corrige/features/questoes/models/disciplina.dart';
+import 'package:donaduzzi_corrige/features/questoes/models/questao.dart';
 import 'package:donaduzzi_corrige/features/questoes/models/turma.dart';
+import 'package:donaduzzi_corrige/features/questoes/pages/criar_questao_page.dart';
 import 'package:donaduzzi_corrige/features/questoes/providers/questoes_provider.dart';
 import 'package:donaduzzi_corrige/features/questoes/widgets/question_detail_modal.dart';
-import 'package:donaduzzi_corrige/features/questoes/pages/criar_questao_page.dart';
-import 'package:donaduzzi_corrige/features/prova/models/prova_model.dart';
-import 'package:donaduzzi_corrige/features/prova/widgets/questao_list_item.dart';
-import 'package:donaduzzi_corrige/features/prova/pages/importar_questoes_page.dart';
-import 'package:donaduzzi_corrige/features/prova/services/prova_service.dart';
-import 'package:donaduzzi_corrige/features/prova/providers/prova_provider.dart';
 
 /// Página para editar uma prova existente.
 ///
@@ -157,8 +158,9 @@ class _EditarProvaPageState extends ConsumerState<EditarProvaPage> {
       // Atualizar prova no backend
       await service.atualizarProva(widget.prova.id, provaUpdate);
 
-      // Invalidar lista de provas para forçar atualização
+      // Invalidar lista de provas e estatísticas para forçar atualização
       ref.invalidate(provasProvider);
+      ref.invalidate(provasPorMateriaProvider);
 
       if (mounted) {
         final mensagemVariacoes = widget.prova.temVariacoes

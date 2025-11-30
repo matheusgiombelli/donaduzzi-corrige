@@ -168,11 +168,11 @@ class _BarChartContent extends StatelessWidget {
           },
         ),
       ),
-      // Labels na parte inferior (nomes das matérias)
+      // Labels na parte inferior (nomes das disciplinas)
       bottomTitles: fl.AxisTitles(
         sideTitles: fl.SideTitles(
           showTitles: true,
-          reservedSize: 50,
+          reservedSize: 60,
           getTitlesWidget: (value, meta) {
             final index = value.toInt();
             if (index < 0 || index >= chartData.dataPoints.length) {
@@ -180,18 +180,27 @@ class _BarChartContent extends StatelessWidget {
             }
 
             final label = chartData.dataPoints[index].label;
-            return Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: textColor,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
+
+            // Truncar nomes muito longos
+            final displayLabel = label.length > 20
+                ? '${label.substring(0, 20)}...'
+                : label;
+
+            return SizedBox(
+              width: 80,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  displayLabel,
+                  style: TextStyle(
+                    color: textColor,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
               ),
             );
           },

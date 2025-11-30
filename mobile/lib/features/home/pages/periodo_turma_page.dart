@@ -5,60 +5,131 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:donaduzzi_corrige/core/theme/theme_extensions.dart';
 import 'package:donaduzzi_corrige/core/widgets/scaffolds.dart';
 import 'package:donaduzzi_corrige/features/home/pages/avaliacoes_page.dart';
+import 'package:donaduzzi_corrige/features/home/providers/turmas_home_provider.dart';
 
-/// Página que exibe os períodos/turmas de uma matéria.
+/// Página que exibe os períodos/turmas de uma disciplina.
 ///
-/// Recebe a matéria como argumento via RouteSettings.
+/// Recebe disciplinaId e disciplinaNome via construtor.
 class PeriodoTurmaPage extends ConsumerWidget {
-  const PeriodoTurmaPage({super.key});
+  final int disciplinaId;
+  final String disciplinaNome;
+
+  const PeriodoTurmaPage({
+    super.key,
+    required this.disciplinaId,
+    required this.disciplinaNome,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = ref.colors;
-    final materia =
-        (ModalRoute.of(context)?.settings.arguments as String?) ?? 'Matéria A';
 
-    // Dados mockados - substituir pelos dados reais do backend
-    const turmas = [
-      'Período/Turma A',
-      'Período/Turma B',
-      'Período/Turma C',
-      'Período/Turma D',
-    ];
+    // Buscar turmas reais do backend
+    final turmasAsync = ref.watch(turmasByDisciplinaProvider(disciplinaId));
 
     return AppPageScaffold(
-      title: materia,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Row(
-            children: [
-              Text(
-                'Períodos/Turmas',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  color: colors.text,
+      title: disciplinaNome,
+      child: turmasAsync.when(
+        loading: () => const Center(
+          child: Padding(
+            padding: EdgeInsets.all(32),
+            child: CupertinoActivityIndicator(),
+          ),
+        ),
+        error: (error, stack) => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  PhosphorIconsRegular.warningCircle,
+                  size: 64,
+                  color: colors.error,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Erro ao carregar turmas',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: colors.error,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  error.toString(),
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: colors.muted,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+        ),
+        data: (turmas) {
+          if (turmas.isEmpty) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      PhosphorIconsRegular.users,
+                      size: 64,
+                      color: colors.muted,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Nenhuma turma cadastrada',
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: colors.muted,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const Spacer(),
-            ],
-          ),
-          const SizedBox(height: 8),
-          ...turmas.map(
-            (t) => _TurmaListTile(
-              titulo: t,
-              onTap: () => Navigator.of(context).push(
-                CupertinoPageRoute<void>(
-                  builder: (_) => const AvaliacoesPage(),
-                  settings: RouteSettings(
-                    arguments: {'materia': materia, 'turma': t},
+            );
+          }
+
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Row(
+                children: [
+                  Text(
+                    'Períodos/Turmas',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      color: colors.text,
+                    ),
+                  ),
+                  const Spacer(),
+                ],
+              ),
+              const SizedBox(height: 8),
+              ...turmas.map(
+                (turma) => _TurmaListTile(
+                  titulo: turma.nome,
+                  onTap: () => Navigator.of(context).push(
+                    CupertinoPageRoute<void>(
+                      builder: (_) => AvaliacoesPage(
+                        turmaId: turma.id,
+                        turmaNome: turma.nome,
+                        disciplinaNome: disciplinaNome,
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
